@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Myanmar AI Video Studio — Pro Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans Myanmar"', 'Inter', 'sans-serif'] },
+                    colors: {
+                        studio: { 950: '#09090d', 900: '#111118', 850: '#181822', 800: '#20202e', 700: '#2e2e42' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090d; }
+        ::-webkit-scrollbar-thumb { background: #2e2e42; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+        body { line-height: 1.65; -webkit-tap-highlight-color: transparent; }
+        .studio-glow { box-shadow: 0 0 40px -10px rgba(99, 102, 241, 0.25); }
+        @keyframes eqBounce { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+        .eq-bar { animation: eqBounce 0.8s ease-in-out infinite; transform-origin: bottom; }
+        .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+        .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+    </style>
+</head>
+<body class="bg-studio-950 text-slate-100 font-sans antialiased overflow-x-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- API / BACKEND SETTINGS MODAL -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-studio-900 border border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center"><i data-lucide="server" class="w-5 h-5"></i></div>
+                    <div>
+                        <h3 class="font-semibold text-white text-base">Backend Server & API ချိတ်ဆက်မှု</h3>
+                        <p class="text-xs text-slate-400">API Key များကို Server ဘက်တွင် လုံခြုံစွာသိမ်းဆည်းအသုံးပြုပါ</p>
+                    </div>
+                </div>
+                <button onclick="UI.toggleApiModal(false)" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Backend API Endpoint URL (Recommended)</label>
+                    <div class="flex gap-2">
+                        <input id="backend-url-input" type="url" placeholder="http://localhost:4000/api/v1" class="flex-1 bg-studio-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition">
+                        <button type="button" onclick="UI.testBackendConnection()" id="btn-test-backend" class="px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 border border-emerald-500/30 text-emerald-300 hover:text-white text-xs font-medium transition shrink-0">စမ်းသပ်မည်</button>
+                    </div>
+                </div>
+                <div id="backend-health-box" class="hidden p-3.5 rounded-xl bg-studio-950 border border-white/10 text-xs space-y-1.5"></div>
+                <div class="pt-1 border-t border-white/10">
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Direct Gemini API Key (Backend မသုံးဘဲ Browser မှ တိုက်ရိုက်စမ်းလိုပါကသာ)</label>
+                    <input id="gemini-key-input" type="password" placeholder="AIzaSy... (Backend ချိတ်ထားလျှင် ဖြည့်ရန်မလိုပါ)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="UI.toggleApiModal(false)" class="px-4 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-300 text-sm font-medium transition">ပိတ်မည်</button>
+                    <button onclick="UI.saveBackendConfig()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">သိမ်းဆည်းမည်</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SAVED PROJECTS MODAL -->
+    <div id="projects-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-studio-900 border border-white/10 rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i data-lucide="folder-kanban" class="w-5 h-5"></i></div>
+                    <div>
+                        <h3 class="font-semibold text-white text-base">သိမ်းဆည်းထားသော Project များ</h3>
+                        <p class="text-xs text-slate-400">ဖန်တီးထားသော Script နှင့် Setting များကို ပြန်လည်ဖွင့်သုံးနိုင်ပါသည်</p>
+                    </div>
+                </div>
+                <button onclick="UI.toggleProjectsModal(false)" class="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="saved-projects-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+            <div class="flex justify-between items-center pt-4 mt-4 border-t border-white/10 shrink-0">
+                <span id="saved-projects-count" class="text-xs text-slate-400">0 Projects</span>
+                <button onclick="App.saveCurrentProject()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"><i data-lucide="save" class="w-4 h-4"></i><span>လက်ရှိ Project ကို သိမ်းမည်</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP SHELL -->
+    <div class="min-h-screen flex flex-col lg:flex-row pb-20 lg:pb-0">
+        <aside class="hidden lg:flex lg:flex-col lg:w-72 bg-studio-900 border-r border-white/10 shrink-0 sticky top-0 h-screen">
+            <div class="p-5 border-b border-white/10 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0"><i data-lucide="clapperboard" class="w-5 h-5 text-white"></i></div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-white text-base tracking-tight truncate">MM AI Studio</h1>
+                    <p class="text-[11px] text-indigo-400 font-medium">Pro Video Creator • v6.0</p>
+                </div>
+            </div>
+            <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">ဖန်တီးမှု Tools များ</p>
+                <button data-nav="creator" onclick="App.switchTab('creator')" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left"><i data-lucide="sparkles" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><div class="truncate">AI Video Creator</div><div class="text-[11px] opacity-70 truncate">စာသားဖြင့် ဗီဒီယိုဖန်တီးမည်</div></div></button>
+                <button data-nav="editor" onclick="App.switchTab('editor')" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left"><i data-lucide="scissors" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><div class="truncate">Automatic Video Editor</div><div class="text-[11px] opacity-70 truncate">အလိုအလျောက် တည်းဖြတ်မည်</div></div></button>
+                <button data-nav="product" onclick="App.switchTab('product')" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left"><i data-lucide="shopping-bag" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><div class="truncate">Product Advertisement</div><div class="text-[11px] opacity-70 truncate">ကုန်ပစ္စည်းကြော်ငြာ ဖန်တီးမည်</div></div></button>
+                <button data-nav="voice" onclick="App.switchTab('voice')" class="nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left"><i data-lucide="mic" class="w-5 h-5 shrink-0"></i><div class="min-w-0"><div class="truncate">AI Voice Generator</div><div class="text-[11px] opacity-70 truncate">မြန်မာအမျိုးသား AI အသံ</div></div></button>
+            </nav>
+            <div class="p-4 border-t border-white/10">
+                <button onclick="UI.toggleApiModal(true)" class="w-full p-3 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/5 flex items-center justify-between transition group">
+                    <div class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span><div class="text-left"><p class="text-xs font-semibold text-white">API Architecture Ready</p><p class="text-[11px] text-slate-400">Backend ချိတ်ဆက်ရန် စီမံမည်</p></div></div>
+                    <i data-lucide="settings-2" class="w-4 h-4 text-slate-400 group-hover:text-white transition"></i>
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="sticky top-0 z-30 bg-studio-950/85 backdrop-blur-md border-b border-white/10 px-4 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center shrink-0"><i data-lucide="clapperboard" class="w-4 h-4 text-white"></i></div>
+                    <div class="min-w-0">
+                        <h2 id="page-title" class="font-bold text-white text-base sm:text-lg truncate">AI Video Creator</h2>
+                        <p id="page-subtitle" class="text-xs text-slate-400 truncate hidden sm:block">Prompt စာသား၊ ဓာတ်ပုံ/ဗီဒီယိုနှင့် မြန်မာ AI အသံတို့ဖြင့် ဗီဒီယိုဖန်တီးပါ</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="UI.toggleProjectsModal(true)" title="သိမ်းထားသော Project များ" class="px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 text-xs font-medium text-slate-200 hover:text-white flex items-center gap-1.5 transition"><i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-400"></i><span class="hidden sm:inline">Projects</span></button>
+                    <button onclick="App.saveCurrentProject()" title="လက်ရှိ Project သိမ်းမည်" class="px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 text-xs font-medium text-slate-200 hover:text-white flex items-center gap-1.5 transition"><i data-lucide="save" class="w-3.5 h-3.5 text-indigo-400"></i><span class="hidden sm:inline">Save</span></button>
+                    <button onclick="App.resetWorkspace()" title="အသစ်ပြန်စမည်" class="px-3 py-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5 transition"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Reset</span></button>
+                    <button onclick="UI.toggleApiModal(true)" title="API Settings" class="lg:hidden p-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 text-slate-300 hover:text-white transition"><i data-lucide="server" class="w-4 h-4"></i></button>
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium">
+                        <span id="header-status-dot" class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                        <span id="header-status-label">Studio Ready</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 lg:p-8 max-w-[1600px] w-full mx-auto">
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                    <!-- LEFT COLUMN -->
+                    <div class="xl:col-span-7 space-y-5">
+                        <!-- 1. PRODUCT AD -->
+                        <section id="section-product-fields" class="hidden bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="tag" class="w-4 h-4 text-amber-400"></i><h3 class="font-semibold text-white text-sm">ကုန်ပစ္စည်း ကြော်ငြာအချက်အလက်</h3></div><span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/20">Ad Mode</span></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div><label class="block text-xs text-slate-400 mb-1.5">ကုန်ပစ္စည်းအမည်</label><input id="product-name" type="text" placeholder="ဥပမာ - Smart Watch Pro X" oninput="App.updateProductField('name', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"></div>
+                                <div><label class="block text-xs text-slate-400 mb-1.5">ဈေးနှုန်း (MMK)</label><input id="product-price" type="text" placeholder="ဥပမာ - ၄၅,၀၀၀ ကျပ်" oninput="App.updateProductField('price', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"></div>
+                            </div>
+                            <div><label class="block text-xs text-slate-400 mb-1.5">Call-to-Action စာသား (ဗီဒီယိုပေါ်တွင်ပြမည်)</label><input id="product-cta" type="text" value="အခုပဲ Messenger မှ မှာယူလိုက်ပါ!" oninput="App.updateProductField('cta', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"></div>
+                        </section>
+
+                        <!-- 2. AUTO EDITOR -->
+                        <section id="section-editor-options" class="hidden bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="wand-2" class="w-4 h-4 text-cyan-400"></i><h3 class="font-semibold text-white text-sm">အလိုအလျောက် တည်းဖြတ်မှု Setting များ</h3></div><span class="text-[11px] px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/20">Auto Edit</span></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div><label class="block text-xs text-slate-400 mb-1.5">Transition ပုံစံ</label><select id="editor-transition" onchange="App.updateEditorOption('transition', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"><option value="zoom">Smooth Zoom (Ken Burns)</option><option value="fade">Cinematic Fade</option><option value="slide">Dynamic Slide</option></select></div>
+                                <div><label class="block text-xs text-slate-400 mb-1.5">Subtitle စာတန်းထိုး</label><select id="editor-captions" onchange="App.updateEditorOption('captions', this.value === 'on')" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"><option value="on">အလိုအလျောက် ဖွင့်မည်</option><option value="off">ပိတ်ထားမည်</option></select></div>
+                                <div><label class="block text-xs text-slate-400 mb-1.5">ဗီဒီယို အမြန်နှုန်း</label><select id="editor-pace" onchange="App.updateEditorOption('pace', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"><option value="normal">ပုံမှန် (Normal)</option><option value="fast">မြန်ဆန် (TikTok Fast)</option><option value="slow">အေးဆေး (Cinematic)</option></select></div>
+                            </div>
+                        </section>
+
+                        <!-- 3. PROMPT INPUT -->
+                        <section class="bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-3.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="prompt-input" class="flex items-center gap-2 font-semibold text-white text-sm"><i data-lucide="pen-tool" class="w-4 h-4 text-indigo-400"></i><span id="prompt-label">ဗီဒီယို ဖန်တီးရန် Prompt စာသားထည့်ပါ</span></label>
+                                <button onclick="App.enhancePromptWithAI()" id="btn-enhance-prompt" class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-medium flex items-center gap-1.5 transition"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI ဖြင့် စာသားပြင်ဆင်မည်</span></button>
+                            </div>
+                            <div class="relative">
+                                <textarea id="prompt-input" rows="4" placeholder="ဥပမာ - ရန်ကုန်မြို့ရဲ့ ညနေခင်းအလှနဲ့ ခေတ်မီကော်ဖီဆိုင်လေးတစ်ဆိုင်အကြောင်း ဆွဲဆောင်မှုရှိတဲ့ ကြော်ငြာဗီဒီယိုတစ်ပုဒ် ဖန်တီးပေးပါ..." oninput="App.onPromptChange(this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl p-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition resize-none"></textarea>
+                                <div class="flex items-center justify-between mt-2 text-xs text-slate-400"><div class="flex flex-wrap gap-1.5" id="prompt-presets"></div><span id="char-count" class="shrink-0 ml-2">0 စာလုံး</span></div>
+                            </div>
+                        </section>
+
+                        <!-- 4. MEDIA UPLOAD & MULTI-SCENE TIMELINE -->
+                        <section id="section-media-upload" class="bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="upload-cloud" class="w-4 h-4 text-emerald-400"></i><h3 class="font-semibold text-white text-sm">ဖုန်း/စက်ထဲမှ ဗီဒီယိုနှင့် ဓာတ်ပုံ Upload လုပ်ပါ</h3></div><span id="media-count-badge" class="text-xs text-slate-400">0 ဖိုင်</span></div>
+                            <label for="media-file-input" id="drop-zone" class="block border-2 border-dashed border-white/15 hover:border-indigo-500/70 bg-studio-950/70 hover:bg-indigo-500/5 rounded-2xl p-6 text-center cursor-pointer transition group">
+                                <input id="media-file-input" type="file" accept="image/*,video/*" multiple class="hidden" onchange="App.handleFileUpload(event)">
+                                <div class="w-12 h-12 mx-auto rounded-2xl bg-studio-850 group-hover:bg-indigo-500/20 text-slate-300 group-hover:text-indigo-400 flex items-center justify-center mb-3 transition"><i data-lucide="image-plus" class="w-6 h-6"></i></div>
+                                <p class="text-sm font-medium text-white mb-1">ဓာတ်ပုံ (သို့) ဗီဒီယို ရွေးချယ်ရန် နှိပ်ပါ</p>
+                                <p class="text-xs text-slate-400">JPG, PNG, MP4, MOV ဖိုင်များကို ဖုန်း Gallery မှ တိုက်ရိုက်တင်နိုင်ပါသည်</p>
+                            </label>
+                            <div id="media-preview-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 hidden"></div>
+                            <div id="scene-timeline-container" class="hidden pt-3 border-t border-white/10 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2"><i data-lucide="film" class="w-4 h-4 text-indigo-400"></i><h4 class="text-xs sm:text-sm font-semibold text-white">Multi-Scene Timeline & စာတန်းထိုး Editor</h4></div>
+                                    <span id="timeline-total-duration" class="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 font-mono">စုစုပေါင်း 0s</span>
+                                </div>
+                                <div id="scene-timeline-list" class="space-y-2.5"></div>
+                            </div>
+                        </section>
+
+                        <!-- 5. MYANMAR MALE AI VOICE -->
+                        <section class="bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><i data-lucide="audio-waveform" class="w-4 h-4 text-violet-400"></i><h3 class="font-semibold text-white text-sm">မြန်မာအမျိုးသား AI Voice ရွေးချယ်ပါ</h3></div><span class="text-[11px] px-2.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/20">Myanmar Male AI</span></div>
+                            <div id="voice-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                            <div class="grid grid-cols-2 gap-3 pt-1">
+                                <div><label class="block text-xs text-slate-400 mb-1">အသံစတိုင် (Tone)</label><select id="voice-tone" onchange="App.state.voiceTone = this.value" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"><option value="professional">တည်ငြိမ်လေးနက် (Professional)</option><option value="energetic">တက်ကြွဆွဲဆောင် (Commercial)</option><option value="warm">နွေးထွေးဖော်ရွေ (Friendly)</option><option value="dramatic">ခမ်းနားလေးနက် (Documentary)</option></select></div>
+                                <div><label class="block text-xs text-slate-400 mb-1">ဗီဒီယို အချိုးအစား (Ratio)</label><select id="aspect-ratio-select" onchange="App.changeAspectRatio(this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"><option value="9:16">9:16 (TikTok / Reels / Shorts)</option><option value="16:9">16:9 (YouTube / Landscape)</option><option value="1:1">1:1 (Facebook Square)</option></select></div>
+                            </div>
+                        </section>
+
+                        <!-- 5.5 AUDIO MIXER, BGM & SUBTITLE -->
+                        <section class="bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="sliders" class="w-4 h-4 text-fuchsia-400"></i><h3 class="font-semibold text-white text-sm">Audio Mixer, BGM & Subtitle စတိုင်</h3></div><span class="text-[11px] px-2.5 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/20">Pro Audio</span></div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div><label class="block text-xs text-slate-400 mb-1.5">နောက်ခံတေးဂီတ (BGM)</label><select id="bgm-track-select" onchange="App.setBgmTrack(this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-fuchsia-500"><option value="none">BGM မထည့်ပါ (None)</option><option value="upbeat">Commercial Upbeat (ကြော်ငြာတက်ကြွ)</option><option value="lofi">Warm Lo-Fi (အေးဆေးနွေးထွေး)</option><option value="cinematic">Cinematic Ambient (ခမ်းနားလေးနက်)</option></select></div>
+                                <div><label class="block text-xs text-slate-400 mb-1.5">စာတန်းထိုး ဒီဇိုင်း (Subtitle Style)</label><select id="subtitle-style-select" onchange="App.setSubtitleStyle(this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500"><option value="modern">Modern Dark Pill</option><option value="tiktok">TikTok Bold Outline</option><option value="minimal">Minimal Cinematic</option></select></div>
+                            </div>
+                            <div class="space-y-2.5 bg-studio-950/70 border border-white/5 rounded-xl p-3.5">
+                                <div class="flex items-center justify-between pb-1 border-b border-white/5"><span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">3-Channel Audio Mixer</span><span class="text-[10px] text-emerald-400">Preview + Export Synced</span></div>
+                                <div class="flex items-center gap-2.5">
+                                    <button type="button" id="btn-toggle-orig-audio" onclick="App.toggleOriginalAudio()" title="မူရင်းဗီဒီယိုအသံ ဖွင့်/ပိတ်" class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0 transition"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
+                                    <span class="text-xs text-slate-200 w-28 sm:w-32 shrink-0 truncate">Original Audio</span>
+                                    <input id="orig-volume-slider" type="range" min="0" max="100" value="100" oninput="App.setOriginalVolume(this.value)" class="flex-1 accent-emerald-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg">
+                                    <span id="orig-volume-label" class="text-xs font-mono text-slate-300 w-9 text-right">100%</span>
+                                </div>
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-7 h-7 rounded-lg bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 flex items-center justify-center shrink-0"><i data-lucide="music" class="w-3.5 h-3.5"></i></div>
+                                    <span class="text-xs text-slate-200 w-28 sm:w-32 shrink-0 truncate">BGM တေးဂီတ</span>
+                                    <input id="bgm-volume-slider" type="range" min="0" max="100" value="35" oninput="App.setBgmVolume(this.value)" class="flex-1 accent-fuchsia-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg">
+                                    <span id="bgm-volume-label" class="text-xs font-mono text-slate-300 w-9 text-right">35%</span>
+                                </div>
+                                <div class="flex items-center gap-2.5">
+                                    <button type="button" id="btn-toggle-voice-audio" onclick="App.toggleVoiceAudio()" title="AI Voiceover အသံ ဖွင့်/ပိတ်" class="w-7 h-7 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-300 flex items-center justify-center shrink-0 transition"><i data-lucide="mic" class="w-3.5 h-3.5"></i></button>
+                                    <span class="text-xs text-slate-200 w-28 sm:w-32 shrink-0 truncate">AI Voiceover</span>
+                                    <input id="voice-volume-slider" type="range" min="0" max="100" value="100" oninput="App.setVoiceVolume(this.value)" class="flex-1 accent-violet-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg">
+                                    <span id="voice-volume-label" class="text-xs font-mono text-slate-300 w-9 text-right">100%</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/10">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1.5">စာတန်းထိုး အရောင်</label>
+                                    <div class="flex items-center gap-2 bg-studio-950 border border-white/10 rounded-xl px-3 py-1.5">
+                                        <input id="subtitle-color-input" type="color" value="#ffffff" oninput="App.updateSubtitleConfig('color', this.value)" class="w-7 h-7 rounded-lg bg-transparent border-0 cursor-pointer shrink-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <button type="button" onclick="App.updateSubtitleConfig('color', '#ffffff')" title="အဖြူ" class="w-4 h-4 rounded-full bg-white border border-white/30"></button>
+                                            <button type="button" onclick="App.updateSubtitleConfig('color', '#facc15')" title="အဝါ" class="w-4 h-4 rounded-full bg-yellow-400 border border-white/30"></button>
+                                            <button type="button" onclick="App.updateSubtitleConfig('color', '#38bdf8')" title="အပြာနု" class="w-4 h-4 rounded-full bg-sky-400 border border-white/30"></button>
+                                            <button type="button" onclick="App.updateSubtitleConfig('color', '#34d399')" title="အစိမ်း" class="w-4 h-4 rounded-full bg-emerald-400 border border-white/30"></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1.5">စာတန်းထိုး အရွယ်အစား (<span id="subtitle-size-label">100%</span>)</label>
+                                    <div class="flex items-center h-[42px] bg-studio-950 border border-white/10 rounded-xl px-3"><input id="subtitle-size-slider" type="range" min="70" max="150" value="100" oninput="App.updateSubtitleConfig('size', this.value)" class="w-full accent-indigo-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg"></div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1.5">စာတန်းထိုး နေရာ</label>
+                                    <select id="subtitle-position-select" onchange="App.updateSubtitleConfig('position', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500"><option value="bottom">အောက်ဘက် (Bottom)</option><option value="middle">အလယ် (Middle)</option><option value="top">အပေါ်ဘက် (Top)</option></select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 5.6 BRAND LOGO -->
+                        <section class="bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                            <div class="flex items-center justify-between"><div class="flex items-center gap-2"><i data-lucide="badge-check" class="w-4 h-4 text-amber-400"></i><h3 class="font-semibold text-white text-sm">ကိုယ်ပိုင် Brand Logo / Watermark</h3></div><span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/20">Brand Kit</span></div>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label for="brand-logo-input" class="px-4 py-2.5 rounded-xl bg-studio-950 hover:bg-studio-800 border border-dashed border-white/20 hover:border-amber-400/60 text-xs sm:text-sm font-medium text-slate-200 cursor-pointer flex items-center gap-2 transition"><i data-lucide="upload" class="w-4 h-4 text-amber-400"></i><span>Logo ပုံ Upload လုပ်မည် (PNG/JPG)</span><input id="brand-logo-input" type="file" accept="image/*" class="hidden" onchange="App.handleLogoUpload(event)"></label>
+                                <div id="brand-logo-preview-pill" class="hidden items-center gap-2.5 px-3 py-1.5 rounded-xl bg-studio-950 border border-white/10">
+                                    <img id="brand-logo-thumb" src="" alt="Brand Logo" class="w-7 h-7 rounded-lg object-contain bg-white/5">
+                                    <span id="brand-logo-name" class="text-xs text-slate-300 max-w-[140px] truncate"></span>
+                                    <button type="button" onclick="App.removeBrandLogo()" title="Logo ဖယ်ရှားမည်" class="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                            <div id="brand-logo-controls" class="grid grid-cols-1 sm:grid-cols-3 gap-3 opacity-50 pointer-events-none transition">
+                                <div><label class="block text-xs text-slate-400 mb-1.5">Logo နေရာ</label><select id="logo-position-select" onchange="App.updateBrandLogo('position', this.value)" class="w-full bg-studio-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"><option value="top-right">အပေါ်ညာ (Top Right)</option><option value="top-left">အပေါ်ဘယ် (Top Left)</option><option value="bottom-right">အောက်ညာ (Bottom Right)</option><option value="bottom-left">အောက်ဘယ် (Bottom Left)</option></select></div>
+                                <div><label class="block text-xs text-slate-400 mb-1.5">အရွယ်အစား (<span id="logo-size-label">18%</span>)</label><div class="flex items-center h-[38px] bg-studio-950 border border-white/10 rounded-xl px-3"><input id="logo-size-slider" type="range" min="8" max="35" value="18" oninput="App.updateBrandLogo('size', this.value)" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg"></div></div>
+                                <div><label class="block text-xs text-slate-400 mb-1.5">ပွင့်လင်းမှု (<span id="logo-opacity-label">85%</span>)</label><div class="flex items-center h-[38px] bg-studio-950 border border-white/10 rounded-xl px-3"><input id="logo-opacity-slider" type="range" min="10" max="100" value="85" oninput="App.updateBrandLogo('opacity', this.value)" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg"></div></div>
+                            </div>
+                        </section>
+
+                        <!-- 6. PRIMARY GENERATE BUTTON -->
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button id="btn-generate" onclick="App.generateProject()" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:via-violet-500 hover:to-fuchsia-500 text-white font-semibold text-sm sm:text-base shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2.5 transition active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"><i data-lucide="sparkles" class="w-5 h-5" id="btn-generate-icon"></i><span id="btn-generate-text">AI ဗီဒီယို ဖန်တီးမည်</span></button>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: VIDEO PREVIEW & DOWNLOAD -->
+                    <div class="xl:col-span-5 xl:sticky xl:top-24 space-y-4">
+                        <section class="bg-studio-900 border border-white/10 rounded-2xl p-5 studio-glow space-y-4">
+                            <div class="flex items-center justify-between"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span><h3 class="font-semibold text-white text-sm">Video & Audio Preview</h3></div><span id="preview-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-studio-800 text-slate-300 border border-white/10">အသင့်ဖြစ်နေပါပြီ</span></div>
+                            <div id="canvas-wrapper" class="relative w-full bg-black rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center min-h-[300px] sm:min-h-[380px]">
+                                <canvas id="preview-canvas" class="block max-w-full max-h-[520px] rounded-xl"></canvas>
+                                <div id="generation-overlay" class="absolute inset-0 bg-studio-950/85 backdrop-blur-sm hidden flex-col items-center justify-center p-6 text-center z-20">
+                                    <div class="w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center mb-4"><i data-lucide="loader-2" class="w-7 h-7 text-indigo-400 animate-spin"></i></div>
+                                    <p id="generation-step-text" class="text-sm font-semibold text-white mb-1">AI ဖြင့် ဖန်တီးနေပါသည်...</p>
+                                    <p class="text-xs text-slate-400 mb-4">Script နှင့် မြန်မာ AI Voice ကို စီမံနေပါသည်</p>
+                                    <div class="w-full max-w-xs h-1.5 bg-studio-800 rounded-full overflow-hidden"><div id="generation-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 w-1/4 transition-all duration-300"></div></div>
+                                </div>
+                                <button id="canvas-play-overlay" onclick="PreviewEngine.togglePlay()" class="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/35 transition group z-10"><div class="w-16 h-16 rounded-full bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center group-hover:scale-110 transition shadow-xl"><i data-lucide="play" class="w-7 h-7 text-white fill-white ml-1"></i></div></button>
+                            </div>
+                            <div class="space-y-2.5">
+                                <div class="flex items-center gap-3">
+                                    <button onclick="PreviewEngine.togglePlay()" id="btn-play-pause" class="w-10 h-10 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 flex items-center justify-center text-white transition shrink-0"><i data-lucide="play" class="w-4 h-4 fill-white"></i></button>
+                                    <div class="flex-1 flex flex-col gap-1">
+                                        <input id="timeline-scrubber" type="range" min="0" max="100" value="0" step="0.5" oninput="PreviewEngine.seekToPercent(this.value)" class="w-full accent-indigo-500 cursor-pointer h-1.5 bg-studio-800 rounded-lg">
+                                        <div class="flex justify-between text-[11px] text-slate-400 font-mono"><span id="time-current">00:00</span><span id="time-total">00:08</span></div>
+                                    </div>
+                                    <button onclick="PreviewEngine.restart()" title="အစမှပြန်ကြည့်မည်" class="w-10 h-10 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition shrink-0"><i data-lucide="skip-back" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                            <div id="audio-player-box" class="hidden p-3.5 rounded-xl bg-studio-950 border border-violet-500/25 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2"><div class="flex items-end gap-0.5 h-3.5"><span class="eq-bar w-1 h-full bg-violet-400 rounded-full"></span><span class="eq-bar w-1 h-full bg-indigo-400 rounded-full"></span><span class="eq-bar w-1 h-full bg-fuchsia-400 rounded-full"></span></div><span class="text-xs font-medium text-violet-300" id="audio-voice-label">မြန်မာ AI Voice အသင့်ဖြစ်ပါပြီ</span></div>
+                                    <button onclick="App.downloadVoiceAudio()" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1"><i data-lucide="download" class="w-3.5 h-3.5"></i> WAV</button>
+                                </div>
+                                <audio id="generated-audio-el" controls class="w-full h-9 rounded-lg"></audio>
+                            </div>
+                            <div id="script-output-box" class="hidden p-3.5 rounded-xl bg-studio-950 border border-white/10 space-y-1.5">
+                                <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">AI Script / စာတန်းထိုး</span><button onclick="App.copyScript()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy</button></div>
+                                <p id="script-output-text" class="text-xs text-slate-300 leading-relaxed max-h-24 overflow-y-auto"></p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                <button id="btn-download-video" onclick="App.downloadVideo()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 transition active:scale-[0.98]"><i data-lucide="download" class="w-4 h-4"></i><span id="btn-download-text">Video Download</span></button>
+                                <button onclick="App.generateVoiceOnly()" class="py-3 px-4 rounded-xl bg-studio-850 hover:bg-studio-800 border border-white/10 text-slate-200 font-medium text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]"><i data-lucide="volume-2" class="w-4 h-4 text-violet-400"></i><span>AI Voice နားထောင်မည်</span></button>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-studio-900/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5">
+        <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+            <button data-nav-mobile="creator" onclick="App.switchTab('creator')" class="nav-mobile-item flex flex-col items-center justify-center py-2 px-1 rounded-xl transition"><i data-lucide="sparkles" class="w-5 h-5 mb-0.5"></i><span class="text-[10px] font-medium truncate">Creator</span></button>
+            <button data-nav-mobile="editor" onclick="App.switchTab('editor')" class="nav-mobile-item flex flex-col items-center justify-center py-2 px-1 rounded-xl transition"><i data-lucide="scissors" class="w-5 h-5 mb-0.5"></i><span class="text-[10px] font-medium truncate">Auto Edit</span></button>
+            <button data-nav-mobile="product" onclick="App.switchTab('product')" class="nav-mobile-item flex flex-col items-center justify-center py-2 px-1 rounded-xl transition"><i data-lucide="shopping-bag" class="w-5 h-5 mb-0.5"></i><span class="text-[10px] font-medium truncate">Product Ad</span></button>
+            <button data-nav-mobile="voice" onclick="App.switchTab('voice')" class="nav-mobile-item flex flex-col items-center justify-center py-2 px-1 rounded-xl transition"><i data-lucide="mic" class="w-5 h-5 mb-0.5"></i><span class="text-[10px] font-medium truncate">AI Voice</span></button>
+        </div>
+    </nav>
+
+    <script>
+        const STUDIO_CONFIG = {
+            apiKey: localStorage.getItem('mm_studio_api_key') || '',
+            customBackendUrl: localStorage.getItem('mm_studio_backend_url') || '',
+            textModel: 'gemini-2.5-flash',
+            ttsModel: 'gemini-2.5-flash-preview-tts',
+            voices: [
+                { id: 'min-khant', name: 'ကိုမင်းခန့် (Pro Narrator)', badge: 'Pro', desc: 'တည်ငြိမ်လေးနက်ပြီး သတင်းနှင့် Explainer ဗီဒီယိုများအတွက် သင့်တော်သည်', ttsVoiceName: 'Charon', stylePrompt: 'Speak clearly in a calm, authoritative, professional male Burmese narrator voice' },
+                { id: 'htet-aung', name: 'ကိုထက်အောင် (Commercial Ad)', badge: 'Ad', desc: 'တက်ကြွဆွဲဆောင်မှုရှိပြီး ကုန်ပစ္စည်းကြော်ငြာများအတွက် အထူးသင့်တော်သည်', ttsVoiceName: 'Fenrir', stylePrompt: 'Speak in an energetic, persuasive, upbeat male Burmese commercial voice' },
+                { id: 'kyaw-zin', name: 'ဦးကျော်ဇင် (Deep Documentary)', badge: 'Deep', desc: 'အသံဩဇာပြည့်ဝပြီး မှတ်တမ်းဗီဒီယိုနှင့် Motivation များအတွက် သင့်တော်သည်', ttsVoiceName: 'Algenib', stylePrompt: 'Speak in a deep, resonant, dramatic male Burmese documentary voice' },
+                { id: 'thiha', name: 'ကိုသီဟ (Friendly Story)', badge: 'Story', desc: 'နွေးထွေးဖော်ရွေပြီး Vlog နှင့် ဇာတ်လမ်းတိုများအတွက် သင့်တော်သည်', ttsVoiceName: 'Orus', stylePrompt: 'Speak in a warm, friendly, conversational male Burmese storyteller voice' }
+            ],
+            tabs: {
+                creator: { title: 'AI Video Creator', subtitle: 'Prompt စာသား၊ ဓာတ်ပုံ/ဗီဒီယိုနှင့် မြန်မာ AI အသံတို့ဖြင့် ဗီဒီယိုဖန်တီးပါ', promptLabel: 'ဗီဒီယို ဖန်တီးရန် Prompt စာသားထည့်ပါ', promptPlaceholder: 'ဥပမာ - ရန်ကုန်မြို့ရဲ့ ညနေခင်းအလှနဲ့ ခေတ်မီကော်ဖီဆိုင်လေးတစ်ဆိုင်အကြောင်း ဆွဲဆောင်မှုရှိတဲ့ ကြော်ငြာဗီဒီယိုတစ်ပုဒ် ဖန်တီးပေးပါ...', generateText: 'AI ဗီဒီယို ဖန်တီးမည်', presets: [
+                    { label: '☕ ကော်ဖီဆိုင်ကြော်ငြာ', text: 'ရန်ကုန်မြို့ရဲ့ ညနေခင်းမှာ အေးအေးဆေးဆေး အနားယူနိုင်မယ့် ခေတ်မီကော်ဖီဆိုင်လေးအကြောင်း ဆွဲဆောင်မှုရှိတဲ့ ဗီဒီယိုတစ်ပုဒ် ဖန်တီးပေးပါ။' },
+                    { label: '🌄 ပုဂံခရီးသွား Vlog', text: 'ပုဂံရှေးဟောင်းယဉ်ကျေးမှုနယ်မြေရဲ့ နေဝင်ချိန်အလှနဲ့ ခရီးသွားအတွေ့အကြုံကို ခမ်းနားစွာ တင်ဆက်ပေးပါ။' },
+                    { label: '💡 AI နည်းပညာမိတ်ဆက်', text: 'နေ့စဉ်လုပ်ငန်းခွင်မှာ AI နည်းပညာကို အသုံးပြုပြီး အချိန်ကုန်သက်သာအောင် ဘယ်လိုလုပ်ဆောင်နိုင်မလဲ ရှင်းပြပေးပါ။' }
+                ] },
+                editor: { title: 'Automatic Video Editor', subtitle: 'ဖုန်းထဲမှ ဓာတ်ပုံနှင့် ဗီဒီယိုများကို Transition နှင့် Auto Subtitle ဖြင့် အလိုအလျောက် တည်းဖြတ်ပါ', promptLabel: 'ဗီဒီယိုပေါ်တွင် ထည့်သွင်းမည့် စာတန်းထိုး / ဇာတ်ညွှန်း', promptPlaceholder: 'ဥပမာ - ဒီနေ့ ကျွန်တော်တို့နဲ့အတူ မြန်မာ့အစားအစာကောင်းကောင်းလေးတွေ လိုက်လံမြည်းစမ်းကြည့်ရအောင်...', generateText: 'အလိုအလျောက် တည်းဖြတ်မည်', presets: [
+                    { label: '🎬 TikTok Highlights', text: 'ဒီနေ့အတွက် အမိုက်စား Highlight ဗီဒီယိုလေးကို အတူတူကြည့်ရှုလိုက်ရအောင်ခင်ဗျာ။' },
+                    { label: '🍜 အစားအစာ Review', text: 'အရသာထူးကဲပြီး ဈေးနှုန်းသင့်တင့်တဲ့ မြန်မာ့အစားအစာဆိုင်ကောင်းလေးကို မိတ်ဆက်ပေးပါရစေ။' }
+                ] },
+                product: { title: 'Product Advertisement', subtitle: 'ကုန်ပစ္စည်းအမည်၊ ဈေးနှုန်းနှင့် CTA တို့ဖြင့် အရောင်းမြှင့်တင်ရေး ကြော်ငြာဗီဒီယို ဖန်တီးပါ', promptLabel: 'ကုန်ပစ္စည်းအကြောင်း အဓိကအချက်များ ထည့်သွင်းပါ', promptPlaceholder: 'ဥပမာ - ရေစိုခံပြီး ဘက်ထရီ ၇ ရက်ခံတဲ့ Smart Watch Pro X ကို အထူးလျှော့ဈေးနဲ့ ရောင်းချပေးနေပါပြီ...', generateText: 'ကြော်ငြာဗီဒီယို ဖန်တီးမည်', presets: [
+                    { label: '⌚ Smart Watch ကြော်ငြာ', text: 'ခေတ်မီဒီဇိုင်း၊ ရေစိုခံစနစ်နဲ့ ကျန်းမာရေးတိုင်းတာမှု အစုံအလင်ပါဝင်တဲ့ Smart Watch Pro X ကို အထူးဈေးနှုန်းဖြင့် ဝယ်ယူနိုင်ပါပြီ။' },
+                    { label: '🧴 Skincare ကြော်ငြာ', text: 'သဘာဝပစ္စည်းစစ်စစ်ဖြင့် ထုတ်လုပ်ထားပြီး အသားအရေကို ကြည်လင်စိုပြေစေမယ့် Skincare Set ကို အခုပဲ စမ်းသုံးကြည့်လိုက်ပါ။' }
+                ] },
+                voice: { title: 'AI Voice Generator', subtitle: 'မြန်မာအမျိုးသား AI Voice ၄ မျိုးဖြင့် သဘာဝကျသော အသံဖိုင်များ ဖန်တီးပါ', promptLabel: 'AI အသံထွက်စေလိုသော မြန်မာစာသား ထည့်သွင်းပါ', promptPlaceholder: 'ဥပမာ - မင်္ဂလာပါခင်ဗျာ။ ကျွန်တော်တို့ရဲ့ Myanmar AI Video Studio မှ ကြိုဆိုပါတယ်။', generateText: 'မြန်မာ AI Voice ဖန်တီးမည်', presets: [
+                    { label: '🎙️ ကြိုဆိုနှုတ်ခွန်းဆက်', text: 'မင်္ဂလာပါခင်ဗျာ။ ကျွန်တော်တို့ရဲ့ Myanmar AI Video Studio မှ နွေးထွေးစွာ ကြိုဆိုပါတယ်။' },
+                    { label: '📢 ကြော်ငြာအသံ', text: 'အထူးပရိုမိုးရှင်း အစီအစဉ် စတင်ပါပြီခင်ဗျာ။ ဒီနေ့မှာယူသူတိုင်းအတွက် အခမဲ့ပို့ဆောင်ပေးသွားမှာ ဖြစ်ပါတယ်။' }
+                ] }
+            }
+        };
+
+        const StudioAPI = {
+            backendCapabilities: null,
+            autoBackendBase: '',
+            getBackendBase() {
+                const custom = (STUDIO_CONFIG.customBackendUrl || '').trim().replace(/\/+$/, '');
+                return custom || this.autoBackendBase;
+            },
+            async checkBackendHealth(customUrl) {
+                const base = (customUrl !== undefined ? customUrl : this.getBackendBase()).trim().replace(/\/+$/, '');
+                if (!base) return null;
+                const res = await fetch(`${base}/health`, { method: 'GET' });
+                if (!res.ok) throw new Error(`Server Error (${res.status})`);
+                const data = await res.json();
+                this.backendCapabilities = data.capabilities || null;
+                return data;
+            },
+            async fetchWithRetry(url, options, maxRetries = 2) {
+                let delay = 1000;
+                for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                    try {
+                        const res = await fetch(url, options);
+                        if (res.ok) return await res.json();
+                        if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        const errBody = await res.json().catch(() => ({}));
+                        throw new Error(errBody.message || `API Error: ${res.status}`);
+                    } catch (err) {
+                        if (attempt === maxRetries) throw err;
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                }
+            },
+            async generateBurmeseScript(prompt, mode, productInfo = {}) {
+                const backendBase = this.getBackendBase();
+                if (backendBase) {
+                    const res = await fetch(`${backendBase}/script/generate`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt, mode, productInfo })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) throw new Error(data.message || `Backend Script Error (${res.status})`);
+                    return { script: data.script, idea: data.idea || '', autoGeneratedIdea: Boolean(data.autoGeneratedIdea) };
+                }
+                if (STUDIO_CONFIG.apiKey) {
+                    const modeContext = mode === 'product' ? `Product Advertisement for "${productInfo.name || 'Product'}" priced at "${productInfo.price || ''}". CTA: "${productInfo.cta || ''}".` : `Mode: ${mode}.`;
+                    const systemPrompt = 'You are a professional Myanmar video scriptwriter. Write a concise, engaging, natural Burmese voiceover script (2 to 3 short sentences, max 45 words) suitable for a short social media video. If the user prompt is empty, invent a trending Myanmar video idea yourself. Return ONLY the Burmese script text.';
+                    const userQuery = `${modeContext}\nUser idea: ${prompt || '(Empty - choose a creative Myanmar video idea)'}`;
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${STUDIO_CONFIG.textModel}:generateContent?key=${STUDIO_CONFIG.apiKey}`;
+                    const data = await this.fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: userQuery }] }], systemInstruction: { parts: [{ text: systemPrompt }] } }) });
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                    if (text) return { script: text, idea: '', autoGeneratedIdea: !prompt };
+                }
+                if (mode === 'product') {
+                    const pName = productInfo.name || 'အရည်အသွေးမြင့် ကုန်ပစ္စည်း';
+                    const pPrice = productInfo.price ? ` ${productInfo.price} ဖြင့်` : '';
+                    return { script: `မင်္ဂလာပါခင်ဗျာ။ ${pName} ကို${pPrice} အခုပဲ ဝယ်ယူရရှိနိုင်ပါပြီ။ ${productInfo.cta || 'အခုပဲ မှာယူလိုက်ပါ။'}`, idea: pName, autoGeneratedIdea: false };
+                }
+                return { script: prompt || 'မင်္ဂလာပါခင်ဗျာ။ ခေတ်မီ AI နည်းပညာဖြင့် ဖန်တီးထားသော ဗီဒီယိုဖြစ်ပါသည်။', idea: '', autoGeneratedIdea: false };
+            },
+            async generateVoiceWAV(text, voiceObj, tone) {
+                const backendBase = this.getBackendBase();
+                if (backendBase) {
+                    const res = await fetch(`${backendBase}/voice/generate`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text, voiceId: voiceObj.id, tone })
+                    });
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.message || `Backend Voice API Error (${res.status})`);
+                    }
+                    const wavBlob = await res.blob();
+                    return { blob: wavBlob, url: URL.createObjectURL(wavBlob) };
+                }
+                if (!STUDIO_CONFIG.apiKey) throw new Error('AI Voice ထုတ်ရန် Backend Server ချိတ်ဆက်ပါ သို့မဟုတ် API Settings တွင် Gemini API Key ထည့်ပါ။');
+                const toneMap = { professional: 'calm and professional', energetic: 'energetic and persuasive', warm: 'warm and friendly', dramatic: 'deep and dramatic' };
+                const ttsPrompt = `${voiceObj.stylePrompt}, tone is ${toneMap[tone] || 'professional'}: ${text}`;
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${STUDIO_CONFIG.ttsModel}:generateContent?key=${STUDIO_CONFIG.apiKey}`;
+                const result = await this.fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: ttsPrompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceObj.ttsVoiceName } } } } }) });
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType || 'audio/L16;rate=24000';
+                if (!audioData) throw new Error('TTS API မှ အသံဖိုင် ပြန်လည်မရရှိပါ။');
+                const rateMatch = mimeType.match(/rate=(\d+)/);
+                const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                const wavBlob = this.pcmToWav(new Int16Array(this.base64ToArrayBuffer(audioData)), sampleRate);
+                return { blob: wavBlob, url: URL.createObjectURL(wavBlob) };
+            },
+            async convertWebMToMP4(webmBlob) {
+                const backendBase = this.getBackendBase();
+                if (!backendBase) return null;
+                const formData = new FormData();
+                formData.append('video', webmBlob, 'studio-export.webm');
+                const res = await fetch(`${backendBase}/video/export-mp4`, { method: 'POST', body: formData });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.message || `MP4 Export Error (${res.status})`);
+                }
+                return await res.blob();
+            },
+            base64ToArrayBuffer(base64) {
+                const binaryString = atob(base64);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+                return bytes.buffer;
+            },
+            pcmToWav(pcm16, sampleRate = 24000) {
+                const dataSize = pcm16.length * 2;
+                const buffer = new ArrayBuffer(44 + dataSize);
+                const view = new DataView(buffer);
+                const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+                ws(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+                view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+                view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+                view.setUint16(32, 2, true); view.setUint16(34, 16, true); ws(36, 'data'); view.setUint32(40, dataSize, true);
+                for (let i = 0; i < pcm16.length; i++) view.setInt16(44 + i * 2, pcm16[i], true);
+                return new Blob([buffer], { type: 'audio/wav' });
+            }
+        };
+
+        const UI = {
+            toast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const colors = { success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200', error: 'bg-rose-950/95 border-rose-500/40 text-rose-200', info: 'bg-studio-850/95 border-indigo-500/40 text-slate-100' };
+                const icons = { success: 'check-circle-2', error: 'alert-circle', info: 'info' };
+                const el = document.createElement('div');
+                el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 translate-y-[-10px] opacity-0 ${colors[type] || colors.info}`;
+                el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+                container.appendChild(el);
+                lucide.createIcons({ nodes: [el] });
+                requestAnimationFrame(() => el.classList.remove('translate-y-[-10px]', 'opacity-0'));
+                setTimeout(() => { el.classList.add('opacity-0', 'translate-y-[-6px]'); setTimeout(() => el.remove(), 300); }, 3500);
+            },
+            toggleApiModal(show) {
+                const modal = document.getElementById('api-modal');
+                if (show) {
+                    modal.classList.remove('hidden'); modal.classList.add('flex');
+                    document.getElementById('gemini-key-input').value = STUDIO_CONFIG.apiKey;
+                    document.getElementById('backend-url-input').value = STUDIO_CONFIG.customBackendUrl;
+                } else { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            },
+            saveBackendConfig() {
+                const key = document.getElementById('gemini-key-input').value.trim();
+                const url = document.getElementById('backend-url-input').value.trim();
+                STUDIO_CONFIG.apiKey = key; STUDIO_CONFIG.customBackendUrl = url;
+                localStorage.setItem('mm_studio_api_key', key); localStorage.setItem('mm_studio_backend_url', url);
+                this.toggleApiModal(false); App.refreshBackendStatus();
+                this.toast('API နှင့် Backend Setting များကို သိမ်းဆည်းပြီးပါပြီ', 'success');
+            },
+            async testBackendConnection() {
+                const urlInput = document.getElementById('backend-url-input').value.trim();
+                const box = document.getElementById('backend-health-box');
+                const btn = document.getElementById('btn-test-backend');
+                if (!urlInput) { this.toast('Backend URL အရင်ထည့်ပေးပါ (ဥပမာ http://localhost:4000/api/v1)', 'error'); return; }
+                btn.disabled = true; btn.textContent = 'စစ်ဆေးနေ...';
+                box.classList.remove('hidden'); box.innerHTML = '<p class="text-slate-400">Backend Server နှင့် ချိတ်ဆက်စစ်ဆေးနေပါသည်...</p>';
+                try {
+                    const data = await StudioAPI.checkBackendHealth(urlInput);
+                    const c = data.capabilities || {};
+                    const badge = (ok) => ok ? '<span class="text-emerald-400 font-semibold">✓ Ready</span>' : '<span class="text-amber-400 font-semibold">⚠ Needs Setup</span>';
+                    box.innerHTML = `<div class="flex justify-between"><span class="text-slate-300">Gemini Script AI</span>${badge(c.geminiScript?.ready)}</div><div class="flex justify-between"><span class="text-slate-300">Myanmar Male AI Voice</span>${badge(c.myanmarVoiceTTS?.ready)}</div><div class="flex justify-between"><span class="text-slate-300">AI Text-to-Video (Veo/Runway/Kling)</span>${badge(c.textToVideoAI?.ready)}</div><div class="flex justify-between"><span class="text-slate-300">FFmpeg MP4 Export</span>${badge(c.ffmpegMp4Export?.ready)}</div>`;
+                    this.toast('Backend Server ချိတ်ဆက်မှု အောင်မြင်ပါသည်!', 'success');
+                } catch (err) {
+                    box.innerHTML = `<p class="text-rose-400">ချိတ်ဆက်၍မရပါ: ${err.message}</p>`;
+                    this.toast('Backend Server နှင့် ချိတ်ဆက်၍မရပါ', 'error');
+                } finally { btn.disabled = false; btn.textContent = 'စမ်းသပ်မည်'; }
+            },
+            toggleProjectsModal(show) {
+                const modal = document.getElementById('projects-modal');
+                if (show) { App.renderProjectsList(); modal.classList.remove('hidden'); modal.classList.add('flex'); }
+                else { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            },
+            formatTime(seconds) {
+                const s = Math.max(0, Math.floor(seconds));
+                return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+            }
+        };
+
+        const AudioEngine = {
+            ctx: null, streamDest: null, voiceSource: null, voiceGain: null, bgmGain: null, originalMasterGain: null,
+            videoNodes: new WeakMap(), bgmInterval: null, stepIndex: 0,
+            ensureContext() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                    this.streamDest = this.ctx.createMediaStreamDestination();
+                    this.originalMasterGain = this.ctx.createGain();
+                    this.originalMasterGain.gain.value = App.state.audioMixer.originalEnabled ? (App.state.audioMixer.originalVolume / 100) : 0;
+                    this.originalMasterGain.connect(this.ctx.destination); this.originalMasterGain.connect(this.streamDest);
+                    this.bgmGain = this.ctx.createGain();
+                    this.bgmGain.gain.value = (App.state.bgmVolume / 100) * 0.25;
+                    this.bgmGain.connect(this.ctx.destination); this.bgmGain.connect(this.streamDest);
+                    this.voiceGain = this.ctx.createGain();
+                    this.voiceGain.gain.value = App.state.audioMixer.voiceEnabled ? (App.state.audioMixer.voiceVolume / 100) : 0;
+                    this.voiceGain.connect(this.ctx.destination); this.voiceGain.connect(this.streamDest);
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+                const audioEl = document.getElementById('generated-audio-el');
+                if (audioEl && !this.voiceSource) { try { this.voiceSource = this.ctx.createMediaElementSource(audioEl); this.voiceSource.connect(this.voiceGain); } catch (e) {} }
+            },
+            attachVideoElement(asset) {
+                if (!asset || asset.type !== 'video' || !asset.el) return null;
+                this.ensureContext();
+                if (this.videoNodes.has(asset.el)) return this.videoNodes.get(asset.el);
+                try {
+                    asset.el.muted = false; asset.el.volume = 1;
+                    const source = this.ctx.createMediaElementSource(asset.el);
+                    const sceneGain = this.ctx.createGain();
+                    sceneGain.gain.value = 0;
+                    source.connect(sceneGain); sceneGain.connect(this.originalMasterGain);
+                    const entry = { source, sceneGain };
+                    this.videoNodes.set(asset.el, entry);
+                    return entry;
+                } catch (e) { return null; }
+            },
+            syncVideoAudioGains(activeAssetId) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                App.state.mediaAssets.forEach(asset => {
+                    if (asset.type !== 'video' || !asset.el) return;
+                    const node = this.videoNodes.get(asset.el);
+                    if (!node) return;
+                    const shouldAudible = (asset.id === activeAssetId) && (asset.originalAudioEnabled !== false) && App.state.audioMixer.originalEnabled;
+                    node.sceneGain.gain.setTargetAtTime(shouldAudible ? 1 : 0, now, 0.02);
+                });
+            },
+            updateOriginalMasterGain() {
+                if (this.originalMasterGain && this.ctx) {
+                    this.originalMasterGain.gain.setTargetAtTime(App.state.audioMixer.originalEnabled ? (App.state.audioMixer.originalVolume / 100) : 0, this.ctx.currentTime, 0.03);
+                }
+            },
+            updateVoiceGain() {
+                if (this.voiceGain && this.ctx) {
+                    this.voiceGain.gain.setTargetAtTime(App.state.audioMixer.voiceEnabled ? (App.state.audioMixer.voiceVolume / 100) : 0, this.ctx.currentTime, 0.03);
+                }
+            },
+            setVolume(percent) {
+                if (this.bgmGain && this.ctx) this.bgmGain.gain.setTargetAtTime((percent / 100) * 0.25, this.ctx.currentTime, 0.05);
+            },
+            startBGM(track) {
+                this.stopBGM();
+                if (!track || track === 'none') return;
+                this.ensureContext();
+                this.stepIndex = 0;
+                const patterns = {
+                    upbeat: { tempoMs: 420, notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00], type: 'triangle' },
+                    lofi: { tempoMs: 750, notes: [220.00, 261.63, 329.63, 392.00, 196.00, 246.94, 293.66, 349.23], type: 'sine' },
+                    cinematic: { tempoMs: 1100, notes: [130.81, 196.00, 246.94, 196.00, 146.83, 220.00, 261.63, 220.00], type: 'sine' }
+                };
+                const cfg = patterns[track] || patterns.upbeat;
+                const playNote = () => {
+                    if (!this.ctx || !PreviewEngine.isPlaying) return;
+                    const now = this.ctx.currentTime;
+                    const freq = cfg.notes[this.stepIndex++ % cfg.notes.length];
+                    const osc = this.ctx.createOscillator();
+                    const env = this.ctx.createGain();
+                    osc.type = cfg.type; osc.frequency.setValueAtTime(freq, now);
+                    const dur = cfg.tempoMs / 1000;
+                    env.gain.setValueAtTime(0.001, now);
+                    env.gain.exponentialRampToValueAtTime(0.4, now + 0.06);
+                    env.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
+                    osc.connect(env); env.connect(this.bgmGain);
+                    osc.start(now); osc.stop(now + dur);
+                };
+                playNote();
+                this.bgmInterval = setInterval(playNote, cfg.tempoMs);
+            },
+            stopBGM() { if (this.bgmInterval) { clearInterval(this.bgmInterval); this.bgmInterval = null; } },
+            getAudioTracks() { this.ensureContext(); return this.streamDest ? this.streamDest.stream.getAudioTracks() : []; }
+        };
+
+        const ProjectStore = {
+            KEY: 'mm_ai_studio_projects_v2',
+            getAll() { try { return JSON.parse(localStorage.getItem(this.KEY) || '[]'); } catch { return []; } },
+            save(obj) { const list = this.getAll(); list.unshift(obj); localStorage.setItem(this.KEY, JSON.stringify(list.slice(0, 20))); },
+            remove(id) { localStorage.setItem(this.KEY, JSON.stringify(this.getAll().filter(p => p.id !== id))); }
+        };
+
+        const PreviewEngine = {
+            canvas: null, ctx: null, isPlaying: false, currentTime: 0, duration: 8, lastFrameTs: 0, rafId: null, width: 540, height: 960,
+            init() {
+                this.canvas = document.getElementById('preview-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.setAspectRatio('9:16');
+                window.addEventListener('resize', () => this.renderFrame());
+                this.renderFrame();
+            },
+            setAspectRatio(ratio) {
+                if (ratio === '16:9') { this.width = 960; this.height = 540; }
+                else if (ratio === '1:1') { this.width = 720; this.height = 720; }
+                else { this.width = 540; this.height = 960; }
+                this.canvas.width = this.width; this.canvas.height = this.height;
+                this.renderFrame();
+            },
+            togglePlay() { if (this.isPlaying) this.pause(); else this.play(); },
+            play() {
+                if (this.currentTime >= this.duration) this.currentTime = 0;
+                this.isPlaying = true; this.lastFrameTs = performance.now();
+                AudioEngine.ensureContext(); AudioEngine.updateOriginalMasterGain(); AudioEngine.updateVoiceGain();
+                AudioEngine.startBGM(App.state.bgmTrack);
+                const audioEl = document.getElementById('generated-audio-el');
+                if (App.state.audioUrl && audioEl) { audioEl.currentTime = Math.min(this.currentTime, audioEl.duration || 0); audioEl.play().catch(() => {}); }
+                this.syncActiveVideoPlayback(true);
+                this.updatePlayUI(); this.loop(performance.now());
+            },
+            pause() {
+                this.isPlaying = false;
+                if (this.rafId) cancelAnimationFrame(this.rafId);
+                AudioEngine.stopBGM(); AudioEngine.syncVideoAudioGains(null);
+                const audioEl = document.getElementById('generated-audio-el');
+                if (audioEl && !audioEl.paused) audioEl.pause();
+                App.state.mediaAssets.forEach(a => { if (a.type === 'video' && a.el && !a.el.paused) a.el.pause(); });
+                this.updatePlayUI(); this.renderFrame();
+            },
+            restart() {
+                this.currentTime = 0;
+                const audioEl = document.getElementById('generated-audio-el');
+                if (audioEl) audioEl.currentTime = 0;
+                this.play();
+            },
+            seekToPercent(percent) {
+                this.currentTime = (parseFloat(percent) / 100) * this.duration;
+                const audioEl = document.getElementById('generated-audio-el');
+                if (App.state.audioUrl && audioEl && audioEl.duration) audioEl.currentTime = Math.min(this.currentTime, audioEl.duration);
+                this.syncActiveVideoPlayback(true); this.updateTimeUI(); this.renderFrame();
+            },
+            syncActiveVideoPlayback(forceSeek = false) {
+                const assets = App.state.mediaAssets;
+                if (!assets || assets.length === 0 || App.state.activeTab === 'voice') { AudioEngine.syncVideoAudioGains(null); return; }
+                const activeInfo = this.getActiveSceneAtTime(this.currentTime);
+                const activeId = activeInfo?.asset?.id || null;
+                const pace = App.state.editorOptions.pace === 'fast' ? 1.35 : (App.state.editorOptions.pace === 'slow' ? 0.75 : 1);
+                assets.forEach(asset => {
+                    if (asset.type !== 'video' || !asset.el) return;
+                    if (asset.id !== activeId) { if (!asset.el.paused) asset.el.pause(); return; }
+                    if (this.isPlaying) AudioEngine.attachVideoElement(asset);
+                    const localElapsed = Math.max(0, this.currentTime - activeInfo.startTime);
+                    const trimStart = Math.max(0, Number(asset.trimStart) || 0);
+                    const nativeDur = asset.nativeDuration || asset.el.duration || 0;
+                    let targetTime = trimStart + localElapsed;
+                    if (nativeDur > 0 && isFinite(nativeDur) && targetTime >= nativeDur) targetTime = targetTime % nativeDur;
+                    asset.el.playbackRate = pace;
+                    if (forceSeek || Math.abs((asset.el.currentTime || 0) - targetTime) > 0.35) { try { asset.el.currentTime = targetTime; } catch (e) {} }
+                    if (this.isPlaying && asset.el.paused) asset.el.play().catch(() => {});
+                });
+                AudioEngine.syncVideoAudioGains(this.isPlaying ? activeId : null);
+            },
+            updatePlayUI() {
+                const overlay = document.getElementById('canvas-play-overlay');
+                const btn = document.getElementById('btn-play-pause');
+                if (this.isPlaying) { overlay.classList.add('opacity-0', 'pointer-events-none'); btn.innerHTML = '<i data-lucide="pause" class="w-4 h-4 fill-white"></i>'; }
+                else { overlay.classList.remove('opacity-0', 'pointer-events-none'); btn.innerHTML = '<i data-lucide="play" class="w-4 h-4 fill-white"></i>'; }
+                lucide.createIcons({ nodes: [btn] });
+            },
+            updateTimeUI() {
+                const pct = Math.min(100, (this.currentTime / this.duration) * 100);
+                document.getElementById('timeline-scrubber').value = pct;
+                document.getElementById('time-current').textContent = UI.formatTime(this.currentTime);
+                document.getElementById('time-total').textContent = UI.formatTime(this.duration);
+            },
+            loop(now) {
+                if (!this.isPlaying) return;
+                const dt = (now - this.lastFrameTs) / 1000; this.lastFrameTs = now;
+                const pace = App.state.editorOptions.pace === 'fast' ? 1.35 : (App.state.editorOptions.pace === 'slow' ? 0.75 : 1);
+                this.currentTime += dt * pace;
+                if (this.currentTime >= this.duration) { this.currentTime = this.duration; this.updateTimeUI(); this.renderFrame(); this.pause(); return; }
+                this.syncActiveVideoPlayback(false); this.updateTimeUI(); this.renderFrame();
+                this.rafId = requestAnimationFrame((t) => this.loop(t));
+            },
+            recalculateTotalDuration() {
+                const assets = App.state.mediaAssets;
+                if (assets.length > 0 && App.state.activeTab !== 'voice') {
+                    this.duration = Math.max(2, assets.reduce((sum, a) => sum + Math.max(1, Number(a.duration) || 4), 0));
+                } else {
+                    const audioEl = document.getElementById('generated-audio-el');
+                    this.duration = (App.state.audioUrl && audioEl && audioEl.duration && isFinite(audioEl.duration)) ? Math.max(6, Math.ceil(audioEl.duration)) : 8;
+                }
+                if (this.currentTime > this.duration) this.currentTime = 0;
+                const totalBadge = document.getElementById('timeline-total-duration');
+                if (totalBadge) totalBadge.textContent = `စုစုပေါင်း ${this.duration}s`;
+                this.updateTimeUI();
+            },
+            getActiveSceneAtTime(time) {
+                const assets = App.state.mediaAssets;
+                if (!assets || assets.length === 0) return null;
+                let elapsed = 0;
+                for (let i = 0; i < assets.length; i++) {
+                    const dur = Math.max(1, Number(assets[i].duration) || 4);
+                    if (time < elapsed + dur || i === assets.length - 1) {
+                        return { asset: assets[i], index: i, startTime: elapsed, duration: dur, localProgress: Math.min(1, Math.max(0, (time - elapsed) / dur)) };
+                    }
+                    elapsed += dur;
+                }
+                return null;
+            },
+            renderFrame() {
+                const ctx = this.ctx, W = this.width, H = this.height;
+                const progress = this.duration > 0 ? this.currentTime / this.duration : 0;
+                ctx.clearRect(0, 0, W, H);
+                const assets = App.state.mediaAssets;
+                let activeSceneInfo = null;
+                if (assets.length > 0 && App.state.activeTab !== 'voice') {
+                    activeSceneInfo = this.getActiveSceneAtTime(this.currentTime);
+                    if (activeSceneInfo) this.drawMediaCover(ctx, activeSceneInfo.asset.el, W, H, activeSceneInfo.localProgress, App.state.editorOptions.transition);
+                } else {
+                    const grad = ctx.createLinearGradient(0, 0, W, H);
+                    const shift = Math.sin(progress * Math.PI * 2) * 20;
+                    grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.5, App.state.activeTab === 'product' ? '#312e81' : '#1e1b4b'); grad.addColorStop(1, '#09090d');
+                    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+                    ctx.save(); ctx.globalAlpha = 0.35;
+                    const orb1 = ctx.createRadialGradient(W * 0.25 + shift, H * 0.3, 10, W * 0.25 + shift, H * 0.3, W * 0.6);
+                    orb1.addColorStop(0, '#6366f1'); orb1.addColorStop(1, 'transparent'); ctx.fillStyle = orb1; ctx.fillRect(0, 0, W, H);
+                    const orb2 = ctx.createRadialGradient(W * 0.75 - shift, H * 0.7, 10, W * 0.75 - shift, H * 0.7, W * 0.55);
+                    orb2.addColorStop(0, '#a855f7'); orb2.addColorStop(1, 'transparent'); ctx.fillStyle = orb2; ctx.fillRect(0, 0, W, H);
+                    ctx.restore();
+                }
+                const vignette = ctx.createLinearGradient(0, 0, 0, H);
+                vignette.addColorStop(0, 'rgba(0,0,0,0.45)'); vignette.addColorStop(0.4, 'rgba(0,0,0,0.08)'); vignette.addColorStop(1, 'rgba(0,0,0,0.78)');
+                ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+                if (App.state.activeTab === 'voice') this.drawVoiceVisualizer(ctx, W, H, progress);
+                if (!(App.state.brandLogo.el && App.state.brandLogo.position === 'top-left')) {
+                    const v = STUDIO_CONFIG.voices.find(x => x.id === App.state.selectedVoiceId);
+                    ctx.save(); ctx.fillStyle = 'rgba(15, 23, 42, 0.7)'; this.roundRect(ctx, 20, 20, 210, 34, 17); ctx.fill();
+                    ctx.fillStyle = '#e2e8f0'; ctx.font = '600 13px "Noto Sans Myanmar", Inter, sans-serif'; ctx.textAlign = 'left';
+                    ctx.fillText(`🎙️ ${v ? v.name.split(' ')[0] : 'AI Voice'} • MM Studio`, 34, 41); ctx.restore();
+                }
+                if (App.state.brandLogo.el) this.drawBrandLogo(ctx, W, H);
+                if (App.state.activeTab === 'product') this.drawProductOverlay(ctx, W, H, progress);
+                const captionText = activeSceneInfo?.asset?.subtitle?.trim() || App.state.generatedScript || App.state.prompt || 'သင့်ရဲ့ AI ဗီဒီယို Preview ကို ဤနေရာတွင် မြင်ရပါမည်';
+                if (App.state.editorOptions.captions !== false) this.drawSubtitles(ctx, captionText, W, H);
+                ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(0, H - 5, W, 5);
+                ctx.fillStyle = '#818cf8'; ctx.fillRect(0, H - 5, W * progress, 5);
+            },
+            drawBrandLogo(ctx, W, H) {
+                const logo = App.state.brandLogo;
+                if (!logo || !logo.el || !logo.el.naturalWidth) return;
+                const targetW = W * ((Number(logo.size) || 18) / 100);
+                const targetH = targetW * (logo.el.naturalHeight / logo.el.naturalWidth);
+                const margin = 20;
+                let x = W - targetW - margin, y = margin;
+                if (logo.position === 'top-left') { x = margin; y = margin; }
+                else if (logo.position === 'bottom-left') { x = margin; y = H - targetH - margin - 12; }
+                else if (logo.position === 'bottom-right') { x = W - targetW - margin; y = H - targetH - margin - 12; }
+                ctx.save(); ctx.globalAlpha = Math.max(0.1, Math.min(1, (Number(logo.opacity) || 85) / 100));
+                ctx.drawImage(logo.el, x, y, targetW, targetH); ctx.restore();
+            },
+            drawMediaCover(ctx, mediaEl, W, H, localProgress, transition) {
+                if (!mediaEl) return;
+                const mw = mediaEl.videoWidth || mediaEl.naturalWidth || W;
+                const mh = mediaEl.videoHeight || mediaEl.naturalHeight || H;
+                if (!mw || !mh) return;
+                const scaleBase = Math.max(W / mw, H / mh);
+                let zoom = 1, offsetX = 0, alpha = 1;
+                if (transition === 'zoom') zoom = 1 + localProgress * 0.12;
+                else if (transition === 'slide') offsetX = (1 - Math.min(1, localProgress * 4)) * 40;
+                else if (transition === 'fade') alpha = Math.min(1, localProgress * 5);
+                const drawW = mw * scaleBase * zoom, drawH = mh * scaleBase * zoom;
+                ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(mediaEl, (W - drawW) / 2 + offsetX, (H - drawH) / 2, drawW, drawH); ctx.restore();
+            },
+            drawVoiceVisualizer(ctx, W, H, progress) {
+                const bars = 28, centerY = H * 0.46, barW = Math.max(6, (W * 0.7) / (bars * 1.6)), gap = barW * 0.65;
+                const startX = (W - bars * (barW + gap)) / 2;
+                ctx.save();
+                for (let i = 0; i < bars; i++) {
+                    const wave = this.isPlaying ? Math.abs(Math.sin(progress * 28 + i * 0.55)) * 0.85 + 0.15 : Math.abs(Math.sin(i * 0.45)) * 0.45 + 0.15;
+                    const barH = wave * (H * 0.22), x = startX + i * (barW + gap), y = centerY - barH / 2;
+                    const g = ctx.createLinearGradient(0, y, 0, y + barH); g.addColorStop(0, '#a855f7'); g.addColorStop(1, '#6366f1');
+                    ctx.fillStyle = g; this.roundRect(ctx, x, y, barW, barH, barW / 2); ctx.fill();
+                }
+                ctx.restore();
+            },
+            drawProductOverlay(ctx, W, H, progress) {
+                const p = App.state.productInfo;
+                if (p.price) {
+                    ctx.save(); ctx.fillStyle = '#f59e0b'; this.roundRect(ctx, W - 200, 20, 180, 44, 12); ctx.fill();
+                    ctx.fillStyle = '#09090d'; ctx.font = '700 16px "Noto Sans Myanmar", Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.price, W - 110, 48); ctx.restore();
+                }
+                if (p.name || p.cta) {
+                    ctx.save(); const yBase = H * 0.65;
+                    if (p.name) { ctx.fillStyle = '#ffffff'; ctx.font = '700 24px "Noto Sans Myanmar", Inter, sans-serif'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 10; ctx.fillText(p.name, W / 2, yBase); }
+                    if (p.cta) {
+                        const pulse = 1 + Math.sin(progress * Math.PI * 6) * 0.03;
+                        ctx.translate(W / 2, yBase + 40); ctx.scale(pulse, pulse);
+                        const ctaW = Math.min(W - 60, 340); ctx.fillStyle = '#4f46e5'; this.roundRect(ctx, -ctaW / 2, -20, ctaW, 42, 21); ctx.fill();
+                        ctx.fillStyle = '#ffffff'; ctx.font = '600 14px "Noto Sans Myanmar", Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.cta, 0, 6);
+                    }
+                    ctx.restore();
+                }
+            },
+            drawSubtitles(ctx, text, W, H) {
+                ctx.save();
+                const style = App.state.subtitleStyle || 'modern';
+                const cfg = App.state.subtitleConfig || { color: '#ffffff', size: 100, position: 'bottom' };
+                const maxWidth = W - 64;
+                const baseFont = W < 600 ? (style === 'tiktok' ? 20 : 17) : (style === 'tiktok' ? 26 : 22);
+                const fontSize = Math.round(baseFont * ((Number(cfg.size) || 100) / 100));
+                ctx.font = `${style === 'tiktok' ? '700' : '600'} ${fontSize}px "Noto Sans Myanmar", Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                const words = text.split(' '), lines = [];
+                let cur = '';
+                for (let w of words) {
+                    const test = cur ? cur + ' ' + w : w;
+                    if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = w; } else { cur = test; }
+                }
+                if (cur) lines.push(cur);
+                const vis = lines.slice(0, 3), lh = fontSize * 1.55, boxH = vis.length * lh + 24;
+                let boxY = H - boxH - 28;
+                if (cfg.position === 'top') boxY = 72;
+                else if (cfg.position === 'middle') boxY = (H - boxH) / 2;
+                const col = cfg.color || (style === 'tiktok' ? '#facc15' : '#f8fafc');
+                if (style === 'modern') { ctx.fillStyle = 'rgba(9, 9, 13, 0.74)'; this.roundRect(ctx, 24, boxY, W - 48, boxH, 16); ctx.fill(); ctx.fillStyle = col; }
+                else if (style === 'tiktok') { ctx.lineWidth = Math.max(4, Math.round(fontSize * 0.22)); ctx.strokeStyle = '#09090d'; ctx.fillStyle = col; }
+                else { ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 12; ctx.fillStyle = col; }
+                vis.forEach((line, i) => {
+                    const y = boxY + fontSize + 12 + i * lh;
+                    if (style === 'tiktok') ctx.strokeText(line, W / 2, y);
+                    ctx.fillText(line, W / 2, y);
+                });
+                ctx.restore();
+            },
+            roundRect(ctx, x, y, w, h, r) {
+                ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+            },
+            async exportToWebM() {
+                if (!window.MediaRecorder) throw new Error('Browser does not support video export');
+                AudioEngine.ensureContext(); AudioEngine.updateOriginalMasterGain(); AudioEngine.updateVoiceGain();
+                App.state.mediaAssets.forEach(a => { if (a.type === 'video') AudioEngine.attachVideoElement(a); });
+                const combinedStream = new MediaStream([...this.canvas.captureStream(30).getVideoTracks(), ...AudioEngine.getAudioTracks()]);
+                const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+                const recorder = mime ? new MediaRecorder(combinedStream, { mimeType: mime }) : new MediaRecorder(combinedStream);
+                const chunks = [];
+                return new Promise((resolve, reject) => {
+                    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+                    recorder.onstop = () => resolve(new Blob(chunks, { type: 'video/webm' }));
+                    recorder.onerror = (e) => reject(e);
+                    this.currentTime = 0;
+                    const origDur = this.duration;
+                    this.duration = Math.min(origDur, 60);
+                    recorder.start(); this.play();
+                    const chk = setInterval(() => { if (!this.isPlaying) { clearInterval(chk); this.duration = origDur; if (recorder.state !== 'inactive') recorder.stop(); } }, 150);
+                });
+            }
+        };
+
+        const App = {
+            state: {
+                activeTab: 'creator', prompt: '', generatedScript: '', selectedVoiceId: 'min-khant', voiceTone: 'professional',
+                aspectRatio: '9:16', mediaAssets: [], audioUrl: null, audioBlob: null, isGenerating: false,
+                productInfo: { name: '', price: '', cta: 'အခုပဲ Messenger မှ မှာယူလိုက်ပါ!' },
+                editorOptions: { transition: 'zoom', captions: true, pace: 'normal' },
+                bgmTrack: 'none', bgmVolume: 35,
+                audioMixer: { originalEnabled: true, originalVolume: 100, voiceEnabled: true, voiceVolume: 100 },
+                subtitleStyle: 'modern', subtitleConfig: { color: '#ffffff', size: 100, position: 'bottom' },
+                brandLogo: { url: null, el: null, name: '', position: 'top-right', size: 18, opacity: 85 }
+            },
+            init() { this.renderVoiceCards(); this.switchTab('creator'); PreviewEngine.init(); this.setupDragAndDrop(); this.refreshBackendStatus(); lucide.createIcons(); },
+            async refreshBackendStatus() {
+                const label = document.getElementById('header-status-label'), dot = document.getElementById('header-status-dot');
+                if (!label || !dot) return;
+                if (!STUDIO_CONFIG.customBackendUrl && window.location.protocol.startsWith('http')) {
+                    try { const d = await StudioAPI.checkBackendHealth('/api/v1'); if (d && d.success) StudioAPI.autoBackendBase = '/api/v1'; } catch { StudioAPI.autoBackendBase = ''; }
+                }
+                if (!StudioAPI.getBackendBase()) { label.textContent = 'Local Studio Mode'; dot.className = 'w-2 h-2 rounded-full bg-indigo-400'; return; }
+                try { await StudioAPI.checkBackendHealth(); label.textContent = 'Backend Connected'; dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; }
+                catch { label.textContent = 'Backend Offline'; dot.className = 'w-2 h-2 rounded-full bg-amber-400'; }
+            },
+            renderVoiceCards() {
+                const grid = document.getElementById('voice-grid'); if (!grid) return;
+                grid.innerHTML = STUDIO_CONFIG.voices.map(v => {
+                    const active = v.id === this.state.selectedVoiceId;
+                    return `<button type="button" onclick="App.selectVoice('${v.id}')" class="p-3.5 rounded-xl border text-left transition ${active ? 'bg-violet-600/20 border-violet-500/60 shadow-sm' : 'bg-studio-950/70 border-white/10 hover:border-white/25'}"><div class="flex items-center justify-between gap-2 mb-1"><span class="text-xs sm:text-sm font-semibold text-white truncate">${v.name}</span><span class="text-[10px] px-2 py-0.5 rounded-full ${active ? 'bg-violet-500 text-white' : 'bg-studio-800 text-slate-300'} shrink-0">${v.badge}</span></div><p class="text-[11px] text-slate-400 leading-snug">${v.desc}</p></button>`;
+                }).join('');
+            },
+            switchTab(tabId) {
+                const cfg = STUDIO_CONFIG.tabs[tabId] || STUDIO_CONFIG.tabs.creator;
+                this.state.activeTab = tabId;
+                document.getElementById('page-title').textContent = cfg.title;
+                document.getElementById('page-subtitle').textContent = cfg.subtitle;
+                document.getElementById('prompt-label').textContent = cfg.promptLabel;
+                document.getElementById('prompt-input').placeholder = cfg.promptPlaceholder;
+                document.getElementById('btn-generate-text').textContent = cfg.generateText;
+                document.getElementById('section-product-fields')?.classList.toggle('hidden', tabId !== 'product');
+                document.getElementById('section-editor-options')?.classList.toggle('hidden', tabId !== 'editor');
+                document.getElementById('section-media-upload')?.classList.toggle('hidden', tabId === 'voice');
+                document.querySelectorAll('.nav-item').forEach(btn => {
+                    btn.className = btn.dataset.nav === tabId ? 'nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left bg-indigo-600/20 text-white border border-indigo-500/40 shadow-sm' : 'nav-item w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left text-slate-400 hover:text-white hover:bg-white/5 border border-transparent';
+                });
+                document.querySelectorAll('.nav-mobile-item').forEach(btn => {
+                    btn.className = btn.dataset.navMobile === tabId ? 'nav-mobile-item flex flex-col items-center justify-center py-2 px-1 rounded-xl transition bg-indigo-600/20 text-indigo-300' : 'nav-mobile-item flex flex-col items-center justify-center py-2 px-1 rounded-xl transition text-slate-400 hover:text-white';
+                });
+                document.getElementById('prompt-presets').innerHTML = cfg.presets.map((p, idx) => `<button type="button" onclick="App.applyPreset('${tabId}', ${idx})" class="px-2.5 py-1 rounded-lg bg-studio-850 hover:bg-studio-800 border border-white/10 text-[11px] text-slate-300 hover:text-white transition">${this.escapeHtml(p.label)}</button>`).join('');
+                if (PreviewEngine.canvas) PreviewEngine.renderFrame();
+            },
+            applyPreset(tabId, idx) { const p = STUDIO_CONFIG.tabs[tabId]?.presets?.[idx]; if (!p) return; document.getElementById('prompt-input').value = p.text; this.onPromptChange(p.text); UI.toast('နမူနာ Prompt စာသား ထည့်သွင်းပြီးပါပြီ', 'info'); },
+            selectVoice(id) { this.state.selectedVoiceId = id; this.renderVoiceCards(); if (PreviewEngine.canvas) PreviewEngine.renderFrame(); },
+            onPromptChange(val) { this.state.prompt = val; document.getElementById('char-count').textContent = `${val.length} စာလုံး`; if (PreviewEngine.canvas) PreviewEngine.renderFrame(); },
+            updateProductField(f, v) { this.state.productInfo[f] = v; if (PreviewEngine.canvas) PreviewEngine.renderFrame(); },
+            updateEditorOption(o, v) { this.state.editorOptions[o] = v; if (PreviewEngine.canvas) PreviewEngine.renderFrame(); },
+            changeAspectRatio(r) { this.state.aspectRatio = r; PreviewEngine.setAspectRatio(r); },
+            setBgmTrack(t) { this.state.bgmTrack = t; if (PreviewEngine.isPlaying) AudioEngine.startBGM(t); },
+            setBgmVolume(v) { const n = parseInt(v, 10) || 0; this.state.bgmVolume = n; document.getElementById('bgm-volume-label').textContent = `${n}%`; AudioEngine.setVolume(n); },
+            setSubtitleStyle(s) { this.state.subtitleStyle = s || 'modern'; if (PreviewEngine.canvas) PreviewEngine.renderFrame(); },
+            toggleOriginalAudio() { this.state.audioMixer.originalEnabled = !this.state.audioMixer.originalEnabled; this.updateAudioMixerButtonsUI(); AudioEngine.updateOriginalMasterGain(); if (PreviewEngine.isPlaying) PreviewEngine.syncActiveVideoPlayback(false); },
+            setOriginalVolume(v) { const n = parseInt(v, 10) || 0; this.state.audioMixer.originalVolume = n; document.getElementById('orig-volume-label').textContent = `${n}%`; AudioEngine.updateOriginalMasterGain(); },
+            toggleVoiceAudio() { this.state.audioMixer.voiceEnabled = !this.state.audioMixer.voiceEnabled; this.updateAudioMixerButtonsUI(); AudioEngine.updateVoiceGain(); },
+            setVoiceVolume(v) { const n = parseInt(v, 10) || 0; this.state.audioMixer.voiceVolume = n; document.getElementById('voice-volume-label').textContent = `${n}%`; AudioEngine.updateVoiceGain(); },
+            updateAudioMixerButtonsUI() {
+                const ob = document.getElementById('btn-toggle-orig-audio');
+                if (ob) { const on = this.state.audioMixer.originalEnabled; ob.className = on ? 'w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center shrink-0 transition' : 'w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0 transition'; ob.innerHTML = `<i data-lucide="${on ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i>`; lucide.createIcons({ nodes: [ob] }); }
+                const vb = document.getElementById('btn-toggle-voice-audio');
+                if (vb) { const on = this.state.audioMixer.voiceEnabled; vb.className = on ? 'w-7 h-7 rounded-lg bg-violet-500/20 border border-violet-500/40 text-violet-300 flex items-center justify-center shrink-0 transition' : 'w-7 h-7 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0 transition'; vb.innerHTML = `<i data-lucide="${on ? 'mic' : 'mic-off'}" class="w-3.5 h-3.5"></i>`; lucide.createIcons({ nodes: [vb] }); }
+            },
+            updateSubtitleConfig(f, v) {
+                if (f === 'size') { const n = Math.max(70, Math.min(150, parseInt(v, 10) || 100)); this.state.subtitleConfig.size = n; document.getElementById('subtitle-size-label').textContent = `${n}%`; }
+                else if (f === 'color') { this.state.subtitleConfig.color = v; document.getElementById('subtitle-color-input').value = v; }
+                else if (f === 'position') { this.state.subtitleConfig.position = v; }
+                if (PreviewEngine.canvas) PreviewEngine.renderFrame();
+            },
+            handleLogoUpload(e) {
+                const file = e?.target?.files?.[0]; if (!file) return;
+                if (!file.type.startsWith('image/')) { UI.toast('Logo အတွက် ဓာတ်ပုံဖိုင် (PNG/JPG/WebP) ကိုသာ ရွေးချယ်ပါ', 'error'); return; }
+                if (this.state.brandLogo.url) URL.revokeObjectURL(this.state.brandLogo.url);
+                const url = URL.createObjectURL(file), img = new Image();
+                img.onload = () => { this.state.brandLogo.el = img; PreviewEngine.renderFrame(); }; img.src = url;
+                this.state.brandLogo.url = url; this.state.brandLogo.name = file.name;
+                document.getElementById('brand-logo-thumb').src = url;
+                document.getElementById('brand-logo-name').textContent = file.name;
+                const pill = document.getElementById('brand-logo-preview-pill'); pill.classList.remove('hidden'); pill.classList.add('flex');
+                document.getElementById('brand-logo-controls').classList.remove('opacity-50', 'pointer-events-none');
+                e.target.value = ''; UI.toast('Brand Logo ကို ထည့်သွင်းပြီးပါပြီ', 'success');
+            },
+            removeBrandLogo() {
+                if (this.state.brandLogo.url) URL.revokeObjectURL(this.state.brandLogo.url);
+                this.state.brandLogo.url = null; this.state.brandLogo.el = null; this.state.brandLogo.name = '';
+                const pill = document.getElementById('brand-logo-preview-pill'); pill.classList.add('hidden'); pill.classList.remove('flex');
+                document.getElementById('brand-logo-controls').classList.add('opacity-50', 'pointer-events-none');
+                PreviewEngine.renderFrame(); UI.toast('Brand Logo ကို ဖယ်ရှားပြီးပါပြီ', 'info');
+            },
+            updateBrandLogo(f, v) {
+                if (f === 'size') { const n = Math.max(8, Math.min(35, parseInt(v, 10) || 18)); this.state.brandLogo.size = n; document.getElementById('logo-size-label').textContent = `${n}%`; }
+                else if (f === 'opacity') { const n = Math.max(10, Math.min(100, parseInt(v, 10) || 85)); this.state.brandLogo.opacity = n; document.getElementById('logo-opacity-label').textContent = `${n}%`; }
+                else if (f === 'position') { this.state.brandLogo.position = v; }
+                if (PreviewEngine.canvas) PreviewEngine.renderFrame();
+            },
+            handleFileUpload(e) { const files = e?.target?.files; if (!files || !files.length) return; this.processUploadedFiles(files); e.target.value = ''; },
+            processUploadedFiles(fileList) {
+                let added = 0;
+                Array.from(fileList).forEach(file => {
+                    const isImg = file.type.startsWith('image/'), isVid = file.type.startsWith('video/');
+                    if (!isImg && !isVid) return;
+                    const url = URL.createObjectURL(file), id = `media_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                    let el;
+                    if (isVid) { el = document.createElement('video'); el.src = url; el.muted = false; el.volume = 1; el.loop = false; el.playsInline = true; el.preload = 'auto'; }
+                    else { el = new Image(); el.onload = () => PreviewEngine.renderFrame(); el.src = url; }
+                    const obj = { id, name: file.name, type: isVid ? 'video' : 'image', url, el, nativeDuration: 0, trimStart: 0, duration: 4, originalAudioEnabled: true, subtitle: '' };
+                    if (isVid) {
+                        el.onloadedmetadata = () => { if (el.duration && isFinite(el.duration)) { obj.nativeDuration = el.duration; obj.duration = Math.max(1, Math.min(60, Math.round(el.duration))); PreviewEngine.recalculateTotalDuration(); this.renderMediaGrid(); } };
+                        el.onloadeddata = () => PreviewEngine.renderFrame();
+                    }
+                    this.state.mediaAssets.push(obj); added++;
+                });
+                if (added > 0) { PreviewEngine.recalculateTotalDuration(); this.renderMediaGrid(); PreviewEngine.renderFrame(); UI.toast(`ဖိုင် ${added} ခု Upload လုပ်ပြီးပါပြီ`, 'success'); }
+                else UI.toast('ဓာတ်ပုံ (JPG/PNG) သို့မဟုတ် ဗီဒီယို (MP4/MOV) ဖိုင်များသာ တင်နိုင်ပါသည်', 'error');
+            },
+            renderMediaGrid() {
+                const grid = document.getElementById('media-preview-grid'), badge = document.getElementById('media-count-badge'), assets = this.state.mediaAssets;
+                if (badge) badge.textContent = `${assets.length} ဖိုင်`;
+                if (!grid) return;
+                if (assets.length === 0) { grid.classList.add('hidden'); grid.innerHTML = ''; this.renderSceneTimeline(); return; }
+                grid.classList.remove('hidden');
+                grid.innerHTML = assets.map((a, i) => `<div class="relative group rounded-xl overflow-hidden bg-studio-950 border border-white/10 aspect-square">${a.type === 'video' ? `<video src="${a.url}" muted playsinline class="w-full h-full object-cover"></video><span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-cyan-300 font-medium">VID</span>` : `<img src="${a.url}" alt="${this.escapeHtml(a.name)}" class="w-full h-full object-cover">`}<span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] text-white font-mono">#${i + 1} • ${a.duration || 4}s</span><button type="button" onclick="App.removeMediaAsset('${a.id}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center shadow transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button><div class="absolute bottom-1.5 right-1.5 flex gap-1">${i > 0 ? `<button type="button" onclick="App.moveMediaAsset('${a.id}', -1)" class="w-6 h-6 rounded-lg bg-black/75 hover:bg-indigo-600 text-white text-[10px] flex items-center justify-center transition">◀</button>` : ''}${i < assets.length - 1 ? `<button type="button" onclick="App.moveMediaAsset('${a.id}', 1)" class="w-6 h-6 rounded-lg bg-black/75 hover:bg-indigo-600 text-white text-[10px] flex items-center justify-center transition">▶</button>` : ''}</div></div>`).join('');
+                lucide.createIcons({ nodes: [grid] }); this.renderSceneTimeline();
+            },
+            renderSceneTimeline() {
+                const container = document.getElementById('scene-timeline-container'), listEl = document.getElementById('scene-timeline-list'), assets = this.state.mediaAssets;
+                if (!container || !listEl) return;
+                if (assets.length === 0) { container.classList.add('hidden'); listEl.innerHTML = ''; return; }
+                container.classList.remove('hidden');
+                let cum = 0;
+                listEl.innerHTML = assets.map((a, i) => {
+                    const dur = Math.max(1, Number(a.duration) || 4), s = cum, e = cum + dur; cum = e;
+                    return `<div class="p-3 rounded-xl bg-studio-950 border border-white/10 space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-0"><span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[11px] font-semibold shrink-0">Scene #${i + 1}</span><span class="text-[11px] text-slate-400 font-mono shrink-0">${s}s–${e}s</span><span class="text-xs text-slate-200 truncate max-w-[140px]">${this.escapeHtml(a.name)}</span></div><div class="flex flex-wrap items-center gap-1.5 shrink-0">${a.type === 'video' ? `<button type="button" onclick="App.toggleSceneOriginalAudio('${a.id}')" class="px-2 py-1 rounded-lg border text-[11px] font-medium flex items-center gap-1 transition ${a.originalAudioEnabled !== false ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300' : 'bg-rose-500/15 border-rose-500/35 text-rose-300'}"><i data-lucide="${a.originalAudioEnabled !== false ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i><span>${a.originalAudioEnabled !== false ? 'အသံဖွင့်' : 'အသံပိတ်'}</span></button><label class="flex items-center gap-1 bg-studio-900 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-300"><span>စမှတ်</span><input type="number" min="0" max="${Math.max(0, Math.floor((a.nativeDuration || 60) - 1))}" value="${Math.floor(a.trimStart || 0)}" onchange="App.updateSceneTrimStart('${a.id}', this.value)" class="w-11 bg-studio-950 border border-white/10 rounded px-1.5 py-0.5 text-center text-white font-mono text-xs"><span>s</span></label>` : ''}<label class="flex items-center gap-1 bg-studio-900 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-300"><span>ကြာချိန်</span><input type="number" min="1" max="60" value="${dur}" onchange="App.updateSceneDuration('${a.id}', this.value)" class="w-11 bg-studio-950 border border-white/10 rounded px-1.5 py-0.5 text-center text-white font-mono text-xs"><span>s</span></label><button type="button" onclick="App.jumpToScene(${i})" class="p-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-600 text-indigo-300 hover:text-white transition"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>${i > 0 ? `<button type="button" onclick="App.moveMediaAsset('${a.id}', -1)" class="p-1.5 rounded-lg bg-studio-850 hover:bg-studio-700 text-slate-300 text-xs">↑</button>` : ''}${i < assets.length - 1 ? `<button type="button" onclick="App.moveMediaAsset('${a.id}', 1)" class="p-1.5 rounded-lg bg-studio-850 hover:bg-studio-700 text-slate-300 text-xs">↓</button>` : ''}<button type="button" onclick="App.removeMediaAsset('${a.id}')" class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div><input type="text" value="${this.escapeHtml(a.subtitle || '')}" placeholder="Scene #${i + 1} အတွက် သီးခြားစာတန်းထိုး" oninput="App.updateSceneSubtitle('${a.id}', this.value)" class="w-full bg-studio-900 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"></div>`;
+                }).join('');
+                lucide.createIcons({ nodes: [listEl] });
+            },
+            updateSceneDuration(id, sec) { const a = this.state.mediaAssets.find(x => x.id === id); if (!a) return; a.duration = Math.max(1, Math.min(60, parseInt(sec, 10) || 4)); PreviewEngine.recalculateTotalDuration(); this.renderMediaGrid(); PreviewEngine.syncActiveVideoPlayback(true); PreviewEngine.renderFrame(); },
+            updateSceneTrimStart(id, sec) { const a = this.state.mediaAssets.find(x => x.id === id); if (!a) return; a.trimStart = Math.max(0, Math.min(Math.max(0, Math.floor((a.nativeDuration || 60) - 1)), parseFloat(sec) || 0)); PreviewEngine.syncActiveVideoPlayback(true); PreviewEngine.renderFrame(); },
+            toggleSceneOriginalAudio(id) { const a = this.state.mediaAssets.find(x => x.id === id); if (!a) return; a.originalAudioEnabled = a.originalAudioEnabled === false ? true : false; this.renderSceneTimeline(); if (PreviewEngine.isPlaying) PreviewEngine.syncActiveVideoPlayback(false); },
+            updateSceneSubtitle(id, txt) { const a = this.state.mediaAssets.find(x => x.id === id); if (!a) return; a.subtitle = txt; PreviewEngine.renderFrame(); },
+            jumpToScene(idx) { let s = 0; for (let i = 0; i < idx && i < this.state.mediaAssets.length; i++) s += Math.max(1, Number(this.state.mediaAssets[i].duration) || 4); PreviewEngine.currentTime = s + 0.05; PreviewEngine.syncActiveVideoPlayback(true); PreviewEngine.updateTimeUI(); PreviewEngine.renderFrame(); },
+            moveMediaAsset(id, dir) { const i = this.state.mediaAssets.findIndex(x => x.id === id), t = i + dir; if (i < 0 || t < 0 || t >= this.state.mediaAssets.length) return; [this.state.mediaAssets[i], this.state.mediaAssets[t]] = [this.state.mediaAssets[t], this.state.mediaAssets[i]]; PreviewEngine.recalculateTotalDuration(); this.renderMediaGrid(); PreviewEngine.renderFrame(); },
+            removeMediaAsset(id) { const i = this.state.mediaAssets.findIndex(x => x.id === id); if (i < 0) return; const [r] = this.state.mediaAssets.splice(i, 1); if (r?.url) URL.revokeObjectURL(r.url); PreviewEngine.recalculateTotalDuration(); this.renderMediaGrid(); PreviewEngine.renderFrame(); UI.toast('ဖိုင်ကို ဖယ်ရှားပြီးပါပြီ', 'info'); },
+            setupDragAndDrop() {
+                const dz = document.getElementById('drop-zone'); if (!dz) return;
+                ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.add('border-indigo-500', 'bg-indigo-500/10'); }));
+                ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); dz.classList.remove('border-indigo-500', 'bg-indigo-500/10'); }));
+                dz.addEventListener('drop', e => { if (e.dataTransfer?.files?.length) this.processUploadedFiles(e.dataTransfer.files); });
+            },
+            saveCurrentProject() {
+                const src = this.state.productInfo.name || this.state.prompt || STUDIO_CONFIG.tabs[this.state.activeTab]?.title || 'Untitled';
+                ProjectStore.save({ id: `proj_${Date.now()}`, name: src.trim().slice(0, 42), savedAt: new Date().toLocaleString('my-MM'), activeTab: this.state.activeTab, prompt: this.state.prompt, generatedScript: this.state.generatedScript, selectedVoiceId: this.state.selectedVoiceId, voiceTone: this.state.voiceTone, aspectRatio: this.state.aspectRatio, productInfo: { ...this.state.productInfo }, editorOptions: { ...this.state.editorOptions }, bgmTrack: this.state.bgmTrack, bgmVolume: this.state.bgmVolume, audioMixer: { ...this.state.audioMixer }, subtitleStyle: this.state.subtitleStyle, subtitleConfig: { ...this.state.subtitleConfig }, brandLogoSettings: { position: this.state.brandLogo.position, size: this.state.brandLogo.size, opacity: this.state.brandLogo.opacity } });
+                this.renderProjectsList(); UI.toast('လက်ရှိ Project ကို သိမ်းဆည်းပြီးပါပြီ', 'success');
+            },
+            renderProjectsList() {
+                const c = document.getElementById('saved-projects-list'), cnt = document.getElementById('saved-projects-count'), list = ProjectStore.getAll();
+                if (cnt) cnt.textContent = `${list.length} Projects`;
+                if (!c) return;
+                if (!list.length) { c.innerHTML = '<div class="text-center py-10 px-4 rounded-xl bg-studio-950/60 border border-white/5"><p class="text-sm text-slate-300 font-medium mb-1">သိမ်းဆည်းထားသော Project မရှိသေးပါ</p></div>'; return; }
+                c.innerHTML = list.map(p => `<div class="p-3.5 rounded-xl bg-studio-950 border border-white/10 flex items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm font-semibold text-white truncate">${this.escapeHtml(p.name)}</p><p class="text-[11px] text-slate-400 mt-0.5">${this.escapeHtml(STUDIO_CONFIG.tabs[p.activeTab]?.title || p.activeTab)} • ${this.escapeHtml(p.aspectRatio || '9:16')} • ${this.escapeHtml(p.savedAt || '')}</p></div><div class="flex items-center gap-1.5 shrink-0"><button type="button" onclick="App.loadSavedProject('${p.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white text-xs font-medium transition">ဖွင့်မည်</button><button type="button" onclick="App.deleteSavedProject('${p.id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`).join('');
+                lucide.createIcons({ nodes: [c] });
+            },
+            loadSavedProject(id) {
+                const p = ProjectStore.getAll().find(x => x.id === id); if (!p) return;
+                this.state.prompt = p.prompt || ''; this.state.generatedScript = p.generatedScript || '';
+                this.state.selectedVoiceId = p.selectedVoiceId || 'min-khant'; this.state.voiceTone = p.voiceTone || 'professional';
+                this.state.aspectRatio = p.aspectRatio || '9:16';
+                this.state.productInfo = { name: p.productInfo?.name || '', price: p.productInfo?.price || '', cta: p.productInfo?.cta || 'အခုပဲ Messenger မှ မှာယူလိုက်ပါ!' };
+                this.state.editorOptions = { transition: p.editorOptions?.transition || 'zoom', captions: p.editorOptions?.captions !== false, pace: p.editorOptions?.pace || 'normal' };
+                this.state.bgmTrack = p.bgmTrack || 'none'; this.state.bgmVolume = typeof p.bgmVolume === 'number' ? p.bgmVolume : 35;
+                this.state.audioMixer = { originalEnabled: p.audioMixer?.originalEnabled !== false, originalVolume: typeof p.audioMixer?.originalVolume === 'number' ? p.audioMixer.originalVolume : 100, voiceEnabled: p.audioMixer?.voiceEnabled !== false, voiceVolume: typeof p.audioMixer?.voiceVolume === 'number' ? p.audioMixer.voiceVolume : 100 };
+                this.state.subtitleStyle = p.subtitleStyle || 'modern';
+                this.state.subtitleConfig = { color: p.subtitleConfig?.color || '#ffffff', size: p.subtitleConfig?.size || 100, position: p.subtitleConfig?.position || 'bottom' };
+                if (p.brandLogoSettings) { this.state.brandLogo.position = p.brandLogoSettings.position || 'top-right'; this.state.brandLogo.size = p.brandLogoSettings.size || 18; this.state.brandLogo.opacity = p.brandLogoSettings.opacity || 85; }
+                const sv = (k, v) => { const e = document.getElementById(k); if (e) e.value = v; };
+                sv('prompt-input', this.state.prompt); sv('voice-tone', this.state.voiceTone); sv('aspect-ratio-select', this.state.aspectRatio);
+                sv('product-name', this.state.productInfo.name); sv('product-price', this.state.productInfo.price); sv('product-cta', this.state.productInfo.cta);
+                sv('editor-transition', this.state.editorOptions.transition); sv('editor-captions', this.state.editorOptions.captions ? 'on' : 'off'); sv('editor-pace', this.state.editorOptions.pace);
+                sv('bgm-track-select', this.state.bgmTrack); sv('bgm-volume-slider', this.state.bgmVolume); sv('orig-volume-slider', this.state.audioMixer.originalVolume); sv('voice-volume-slider', this.state.audioMixer.voiceVolume);
+                sv('subtitle-style-select', this.state.subtitleStyle); sv('subtitle-color-input', this.state.subtitleConfig.color); sv('subtitle-size-slider', this.state.subtitleConfig.size); sv('subtitle-position-select', this.state.subtitleConfig.position);
+                sv('logo-position-select', this.state.brandLogo.position); sv('logo-size-slider', this.state.brandLogo.size); sv('logo-opacity-slider', this.state.brandLogo.opacity);
+                document.getElementById('bgm-volume-label').textContent = `${this.state.bgmVolume}%`;
+                document.getElementById('orig-volume-label').textContent = `${this.state.audioMixer.originalVolume}%`;
+                document.getElementById('voice-volume-label').textContent = `${this.state.audioMixer.voiceVolume}%`;
+                document.getElementById('subtitle-size-label').textContent = `${this.state.subtitleConfig.size}%`;
+                document.getElementById('logo-size-label').textContent = `${this.state.brandLogo.size}%`;
+                document.getElementById('logo-opacity-label').textContent = `${this.state.brandLogo.opacity}%`;
+                this.updateAudioMixerButtonsUI(); AudioEngine.setVolume(this.state.bgmVolume); AudioEngine.updateOriginalMasterGain(); AudioEngine.updateVoiceGain();
+                this.switchTab(p.activeTab || 'creator'); this.renderVoiceCards(); this.onPromptChange(this.state.prompt); PreviewEngine.setAspectRatio(this.state.aspectRatio);
+                UI.toggleProjectsModal(false); UI.toast(`"${p.name}" Project ကို ပြန်လည်ဖွင့်ပြီးပါပြီ`, 'success');
+            },
+            deleteSavedProject(id) { ProjectStore.remove(id); this.renderProjectsList(); UI.toast('Project ကို ဖျက်လိုက်ပါပြီ', 'info'); },
+            escapeHtml(str) { return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); },
+            async enhancePromptWithAI() {
+                const raw = document.getElementById('prompt-input').value.trim(), btn = document.getElementById('btn-enhance-prompt');
+                btn.disabled = true; btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>${raw ? 'ပြင်ဆင်နေသည်...' : 'AI Idea ရှာနေသည်...'}</span>`; lucide.createIcons({ nodes: [btn] });
+                try {
+                    const res = await StudioAPI.generateBurmeseScript(raw, this.state.activeTab, this.state.productInfo);
+                    document.getElementById('prompt-input').value = res.script; this.onPromptChange(res.script);
+                    UI.toast(res.autoGeneratedIdea ? 'AI မှ Video Idea အသစ် ရွေးချယ်ပေးပြီးပါပြီ' : 'AI ဖြင့် စာသားပြင်ဆင်ပြီးပါပြီ', 'success');
+                } catch (e) { UI.toast(e.message || 'စာသားပြင်ဆင်၍မရပါ', 'error'); }
+                finally { btn.disabled = false; btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>AI ဖြင့် စာသားပြင်ဆင်မည်</span>'; lucide.createIcons({ nodes: [btn] }); }
+            },
+            async generateProject() {
+                if (this.state.isGenerating) return;
+                const promptText = document.getElementById('prompt-input').value.trim();
+                if (!promptText && !this.state.mediaAssets.length && !this.state.productInfo.name && !(StudioAPI.getBackendBase() || STUDIO_CONFIG.apiKey)) { UI.toast('Prompt စာသား သို့မဟုတ် ဓာတ်ပုံ/ဗီဒီယို ထည့်သွင်းပါ', 'error'); return; }
+                this.state.isGenerating = true; this.setGenerationLoading(true, 'AI Script ကို ရေးသားပြင်ဆင်နေပါသည်...', 30);
+                try {
+                    let script = promptText;
+                    if (this.state.activeTab !== 'voice' || !promptText) {
+                        const r = await StudioAPI.generateBurmeseScript(promptText || this.state.productInfo.name, this.state.activeTab, this.state.productInfo);
+                        script = r.script; if (r.autoGeneratedIdea) { document.getElementById('prompt-input').value = script; this.onPromptChange(script); }
+                    }
+                    this.state.generatedScript = script;
+                    document.getElementById('script-output-text').textContent = script; document.getElementById('script-output-box').classList.remove('hidden');
+                    this.setGenerationLoading(true, 'မြန်မာအမျိုးသား AI Voice ဖန်တီးနေပါသည်...', 68);
+                    const voiceObj = STUDIO_CONFIG.voices.find(v => v.id === this.state.selectedVoiceId);
+                    try {
+                        const ar = await StudioAPI.generateVoiceWAV(script, voiceObj, this.state.voiceTone);
+                        if (this.state.audioUrl) URL.revokeObjectURL(this.state.audioUrl);
+                        this.state.audioUrl = ar.url; this.state.audioBlob = ar.blob;
+                        const aEl = document.getElementById('generated-audio-el'); aEl.src = ar.url;
+                        document.getElementById('audio-voice-label').textContent = `${voiceObj.name} • အသင့်ဖြစ်ပါပြီ`;
+                        document.getElementById('audio-player-box').classList.remove('hidden');
+                    } catch (ve) { UI.toast(`AI Voice: ${ve.message}`, 'info'); }
+                    this.setGenerationLoading(true, 'Video Preview ကို စီမံနေပါသည်...', 100);
+                    await new Promise(r => setTimeout(r, 300));
+                    const pb = document.getElementById('preview-status-badge'); pb.textContent = 'ဖန်တီးပြီးပါပြီ ✓'; pb.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                    PreviewEngine.restart(); UI.toast('ဖန်တီးမှု ပြီးဆုံးပါပြီ!', 'success');
+                } catch (err) { UI.toast(err.message || 'ဖန်တီးရာတွင် အမှားဖြစ်ပွားခဲ့ပါသည်', 'error'); }
+                finally { this.state.isGenerating = false; this.setGenerationLoading(false); }
+            },
+            async generateVoiceOnly() {
+                const text = this.state.generatedScript || document.getElementById('prompt-input').value.trim();
+                if (!text) { UI.toast('အသံထွက်စေလိုသော စာသားကို အရင်ထည့်ပါ', 'error'); return; }
+                const v = STUDIO_CONFIG.voices.find(x => x.id === this.state.selectedVoiceId);
+                this.setGenerationLoading(true, `${v.name} အသံဖန်တီးနေပါသည်...`, 60);
+                try {
+                    const ar = await StudioAPI.generateVoiceWAV(text, v, this.state.voiceTone);
+                    if (this.state.audioUrl) URL.revokeObjectURL(this.state.audioUrl);
+                    this.state.audioUrl = ar.url; this.state.audioBlob = ar.blob;
+                    const aEl = document.getElementById('generated-audio-el'); aEl.src = ar.url;
+                    document.getElementById('audio-voice-label').textContent = `${v.name} • အသင့်ဖြစ်ပါပြီ`;
+                    document.getElementById('audio-player-box').classList.remove('hidden'); aEl.play().catch(() => {});
+                    UI.toast('မြန်မာအမျိုးသား AI Voice ဖန်တီးပြီးပါပြီ', 'success');
+                } catch (e) { UI.toast(e.message || 'AI Voice ဖန်တီး၍ မရသေးပါ', 'error'); }
+                finally { this.setGenerationLoading(false); }
+            },
+            setGenerationLoading(show, stepText = '', pct = 20) {
+                const ov = document.getElementById('generation-overlay'), btn = document.getElementById('btn-generate');
+                if (show) { ov.classList.remove('hidden'); ov.classList.add('flex'); document.getElementById('generation-step-text').textContent = stepText; document.getElementById('generation-progress-bar').style.width = `${pct}%`; btn.disabled = true; }
+                else { ov.classList.add('hidden'); ov.classList.remove('flex'); btn.disabled = false; }
+            },
+            async downloadVideo() {
+                const btn = document.getElementById('btn-download-video'), lbl = document.getElementById('btn-download-text');
+                btn.disabled = true; lbl.textContent = 'Export လုပ်နေသည်...';
+                try {
+                    UI.toast('ဗီဒီယိုဖိုင်ကို Export လုပ်နေပါသည်...', 'info');
+                    const webm = await PreviewEngine.exportToWebM();
+                    let finalBlob = webm, ext = 'webm';
+                    if (StudioAPI.getBackendBase() && StudioAPI.backendCapabilities?.ffmpegMp4Export?.ready) {
+                        lbl.textContent = 'MP4 ပြောင်းနေသည်...';
+                        try { const mp4 = await StudioAPI.convertWebMToMP4(webm); if (mp4) { finalBlob = mp4; ext = 'mp4'; } }
+                        catch (me) { UI.toast(`MP4 ပြောင်း၍မရသဖြင့် WebM အဖြစ် သိမ်းပေးပါမည် (${me.message})`, 'info'); }
+                    }
+                    const url = URL.createObjectURL(finalBlob), a = document.createElement('a');
+                    a.href = url; a.download = `MM-AI-Studio-${this.state.activeTab}-${Date.now()}.${ext}`;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+                    UI.toast(`ဗီဒီယို (.${ext.toUpperCase()}) Download ဆွဲပြီးပါပြီ!`, 'success');
+                } catch { UI.toast('ဤ Browser တွင် Video Export မပံ့ပိုးပါ', 'error'); }
+                finally { btn.disabled = false; lbl.textContent = 'Video Download'; }
+            },
+            downloadVoiceAudio() {
+                if (!this.state.audioUrl) { UI.toast('Download လုပ်ရန် AI Voice အရင်ဖန်တီးပါ', 'error'); return; }
+                const a = document.createElement('a'); a.href = this.state.audioUrl; a.download = `MM-AI-Voice-${this.state.selectedVoiceId}-${Date.now()}.wav`;
+                document.body.appendChild(a); a.click(); a.remove(); UI.toast('AI Voice (.wav) Download ဆွဲပြီးပါပြီ', 'success');
+            },
+            copyScript() {
+                if (!this.state.generatedScript) return;
+                const ta = document.createElement('textarea'); ta.value = this.state.generatedScript; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); UI.toast('Script စာသားကို Copy ကူးပြီးပါပြီ', 'success'); } catch { UI.toast('Copy ကူး၍မရပါ', 'error'); }
+                ta.remove();
+            },
+            resetWorkspace() {
+                PreviewEngine.pause(); PreviewEngine.currentTime = 0; this.state.prompt = ''; this.state.generatedScript = '';
+                this.state.mediaAssets.forEach(m => URL.revokeObjectURL(m.url)); this.state.mediaAssets = [];
+                if (this.state.audioUrl) URL.revokeObjectURL(this.state.audioUrl); this.state.audioUrl = null; this.state.audioBlob = null;
+                if (this.state.brandLogo.url) URL.revokeObjectURL(this.state.brandLogo.url);
+                this.state.brandLogo.url = null; this.state.brandLogo.el = null; this.state.brandLogo.name = '';
+                const lp = document.getElementById('brand-logo-preview-pill'); lp.classList.add('hidden'); lp.classList.remove('flex');
+                document.getElementById('brand-logo-controls').classList.add('opacity-50', 'pointer-events-none');
+                document.getElementById('prompt-input').value = ''; document.getElementById('char-count').textContent = '0 စာလုံး';
+                document.getElementById('audio-player-box').classList.add('hidden'); document.getElementById('script-output-box').classList.add('hidden');
+                PreviewEngine.recalculateTotalDuration(); this.renderMediaGrid(); PreviewEngine.updateTimeUI(); PreviewEngine.renderFrame();
+                UI.toast('Workspace ကို အသစ်ပြန်လည်သန့်ရှင်းပြီးပါပြီ', 'info');
+            }
+        };
+        window.onload = function () { App.init(); };
+    </script>
+</body>
+</html>
