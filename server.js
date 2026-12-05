@@ -15,7 +15,7 @@ const CONFIG = {
     port: parseInt(process.env.PORT || '4000', 10),
     corsOrigin: process.env.CORS_ORIGIN || '*',
     geminiApiKey: process.env.GEMINI_API_KEY || '',
-    geminiTextModel: process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash',
+    geminiTextModel: process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
     geminiTtsModel: process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts',
     videoProvider: (process.env.VIDEO_PROVIDER || '').toLowerCase(),
     videoApiKey: process.env.VIDEO_API_KEY || '',
